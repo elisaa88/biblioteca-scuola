@@ -7,6 +7,20 @@
   var SUPABASE_KEY = "sb_publishable_fTwzwNibX5ZNw-FvrODIew_2n1dm5it"; // chiave pubblica: i dati li proteggono le regole del database
   var GOOGLE_ON = false;  // si accende quando l'accesso con Google è configurato su Supabase
   var QR_PREFIX = "BIBLIO:";
+  var GOOGLE_BOOKS_KEY = ""; // chiave di Google Libri (limitata a questo sito): senza, Google risponde poco perché la quota gratuita è condivisa
+  function gUrl(q, n) { return "https://www.googleapis.com/books/v1/volumes?q=" + encodeURIComponent(q) + "&maxResults=" + n + (GOOGLE_BOOKS_KEY ? "&key=" + GOOGLE_BOOKS_KEY : ""); }
+  function daOL(d) {
+    var a = d.author_name || (d.authors || []).map(function (x) { return x.name; });
+    var cov = d.cover_i ? "https://covers.openlibrary.org/b/id/" + d.cover_i + "-M.jpg" : (d.cover && (d.cover.medium || d.cover.small)) || "";
+    return {
+      titolo: d.title + (d.subtitle ? ": " + d.subtitle : ""),
+      autori: (a || []).join(", "),
+      editore: (d.publisher || d.publishers || []).map ? (d.publisher || d.publishers || []).slice(0, 1).map(function (x) { return x.name || x; }).join("") : "",
+      anno: String(d.first_publish_year || d.publish_date || "").replace(/.*(\d{4}).*/, "$1"),
+      copertina: String(cov).replace(/^http:/, "https:"),
+      isbn: (d.isbn || []).filter(function (x) { return x.length === 13; })[0] || null
+    };
+  }
 
   var ANIMALI = [
     ["volpe", "🦊", "Volpe"], ["coniglio", "🐰", "Coniglio"], ["tartaruga", "🐢", "Tartaruga"], ["gufo", "🦉", "Gufo"],
@@ -120,9 +134,9 @@
     return null;
   }
   async function cercaIsbn(isbn) {
-    // 1) Google Libri  2) Open Library
+    // 1) Google Libri  2) Open Library (scheda)  3) Open Library (ricerca)
     try {
-      var r = await fetch("https://www.googleapis.com/books/v1/volumes?q=isbn:" + isbn + "&maxResults=1");
+      var r = await fetch(gUrl("isbn:" + isbn, 1));
       if (r.ok) {
         var j = await r.json(), v = j.items && j.items[0] && j.items[0].volumeInfo;
         if (v && v.title) return daGoogle(v);
@@ -130,16 +144,11 @@
     } catch (e) {}
     try {
       var r2 = await fetch("https://openlibrary.org/api/books?bibkeys=ISBN:" + isbn + "&format=json&jscmd=data");
-      if (r2.ok) {
-        var j2 = await r2.json(), d = j2["ISBN:" + isbn];
-        if (d && d.title) return {
-          titolo: d.title + (d.subtitle ? ": " + d.subtitle : ""),
-          autori: (d.authors || []).map(function (a) { return a.name; }).join(", "),
-          editore: (d.publishers || []).map(function (p) { return p.name; }).join(", "),
-          anno: String(d.publish_date || "").replace(/.*(\d{4}).*/, "$1"),
-          copertina: d.cover && (d.cover.medium || d.cover.small) ? String(d.cover.medium || d.cover.small).replace(/^http:/, "https:") : ""
-        };
-      }
+      if (r2.ok) { var d = (await r2.json())["ISBN:" + isbn]; if (d && d.title) return daOL(d); }
+    } catch (e) {}
+    try {
+      var r3 = await fetch("https://openlibrary.org/search.json?isbn=" + isbn + "&limit=1&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i,isbn");
+      if (r3.ok) { var d3 = (await r3.json()).docs; if (d3 && d3[0] && d3[0].title) return daOL(d3[0]); }
     } catch (e) {}
     return null;
   }
@@ -156,11 +165,17 @@
   }
   async function cercaTitolo(q) {
     try {
-      var r = await fetch("https://www.googleapis.com/books/v1/volumes?q=" + encodeURIComponent(q) + "&maxResults=8&printType=books");
-      if (!r.ok) return [];
-      var j = await r.json();
-      return (j.items || []).map(function (it) { return daGoogle(it.volumeInfo || {}); }).filter(function (x) { return x.titolo; });
-    } catch (e) { return []; }
+      var r = await fetch(gUrl(q, 8) + "&printType=books");
+      if (r.ok) {
+        var g = ((await r.json()).items || []).map(function (it) { return daGoogle(it.volumeInfo || {}); }).filter(function (x) { return x.titolo; });
+        if (g.length) return g;
+      }
+    } catch (e) {}
+    try {
+      var r2 = await fetch("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&limit=8&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i,isbn");
+      if (r2.ok) return ((await r2.json()).docs || []).map(daOL).filter(function (x) { return x.titolo; });
+    } catch (e) {}
+    return [];
   }
 
   /* ---------- scanner (fotocamera) ---------- */
