@@ -414,3 +414,16 @@ revoke all on function public.pulizia_privacy() from anon, authenticated, public
 grant execute on function public.pulizia_privacy() to authenticated;
 
 alter default privileges in schema public revoke execute on functions from anon, public;
+
+-- collega_isbn: un libro catalogato senza codice riceve l'ISBN la prima volta che viene scansionato per un prestito
+create or replace function public.collega_isbn(libro_id bigint, codice text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.sono_staff() then raise exception 'Non hai i permessi'; end if;
+  if codice !~ '^[0-9]{13}$' then raise exception 'Codice non valido'; end if;
+  if exists (select 1 from public.libri where isbn = codice) then raise exception 'Questo libro è già in catalogo.'; end if;
+  update public.libri set isbn = codice where id = libro_id and isbn is null;
+  if not found then raise exception 'Questo libro ha già un codice.'; end if;
+end $$;
+revoke all on function public.collega_isbn(bigint, text) from anon, authenticated, public;
+grant execute on function public.collega_isbn(bigint, text) to authenticated;

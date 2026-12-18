@@ -1,0 +1,86 @@
+OK   B01 Catalogo pubblico senza entrare: elenco compatto con titolo, autore, copie e stato; niente barra in basso
+OK   B02 Ricerca per titolo e per autore mentre si scrive
+OK   B03 Filtri età (Infanzia, Primaria, Medie), 'Disponibili' e 'Tutti'
+OK   B04 Pallini di stato: C'è / In prestito / Non disponibile
+OK   B05 Copertine nel catalogo: solo foto del nostro archivio, altrimenti segnaposto 📕; nessuna richiesta a Google/Open Library
+OK   B06 Visitatore: link all'area insegnanti; niente 'Entra con Google' (non configurato)
+OK   B07 Accesso: email o password sbagliate → messaggio in italiano
+OK   B08 Accesso con email non confermata → 'Prima conferma l'email…'
+OK   B09 Accesso corretto (insegnante): torna al catalogo con saluto e barra in basso
+OK   B10 Registrazione: campi richiesti, email già registrata, password corta, conferma; codice giusto = insegnante attiva
+OK   B11 Password dimenticata: manda il link, messaggio in italiano
+OK   B12 Link di recupero: schermata 'Nuova password', salvataggio
+OK   B13 Utente non attivo: schermata 'Codice della scuola', codice sbagliato e giusto
+OK   B14 Utente non attivo: 'Esci' riporta al catalogo pubblico
+OK   B15 Barra in basso solo per lo staff, con Scansiona grande al centro
+OK   B16 Cataloga: ISBN valido trovato su Google Libri, scelta età, salvataggio, contatore, fotocamera riparte
+OK   B17 Cataloga: ISBN non trovato → 'Scrivi tu titolo e autore', senza titolo non salva
+OK   B18 Cataloga: se Google non trova, usa Open Library
+OK   B19 Cataloga: codice non ISBN e tessera QR → messaggi chiari
+OK   B20 Cataloga: ISBN-10 accettato e convertito in ISBN-13
+OK   B21 Cataloga: libro già presente → diventa una copia in più (nessun doppione)
+OK   B22 Cataloga: pulsante '📸 Aggiungi foto della copertina' sotto il libro, anteprima, caricamento al salvataggio, poi si riparte
+OK   B23 Foto rimpicciolita a massimo 300×450 (JPEG) prima del caricamento
+FAIL B24 Foto: se il caricamento fallisce, libro e copia salvati comunque con avviso
+       → L'avviso «Libro salvato, ma la copertina no: Non riesco a collegarmi: controlla la connessione.» viene subito sostituito da «✅ Salvato: Libro sfortunato (copia n. 1). Inquadra il prossimo!»: l'utente non lo legge
+OK   B25 Libro già catalogato con copertina: pulsante '📸 Cambia foto della copertina'
+OK   B26 Catalogo: il bibliotecario tocca una copertina e la fotografa; l'insegnante no
+OK   B27 Libro senza codice: ricerca per titolo, risultato senza ISBN salvato senza ISBN
+OK   B28 Libro senza codice: risultato con ISBN segue il percorso della scansione
+OK   B29 Libro senza codice: 'Non lo trovo: lo scrivo io' e 'Nessun risultato'
+OK   B30 '⌨️ Scrivi il codice' a mano (con trattini)
+OK   B31 Due persone salvano lo stesso ISBN nuovo: il secondo riceve 'Questo libro è già in catalogo'
+OK   B32 Insegnante: in Scansiona niente 'Cataloga', parte da Prestito
+FAIL B33 Tessere: crea classe con animale (animali già usati spenti), diventa 'Mia'
+       → {"ordine":"primaria","anno":3,"sezione":"c","animale":"panda","attiva":true,"id":1001,"creata_il":"2026-12-18T10:00:00.000Z","creato_il":"2026-12-18T10:00:00.000Z"}
+OK   B34 Tessere: errori nella nuova classe (sezione, animale, classe doppia)
+OK   B35 Tessere: classe dell'infanzia senza numero di classe
+OK   B36 Tessere: 'Apri' solo per le proprie classi; '+ Mia' aggiunge la classe
+OK   B37 Tessere: nuovo bambino nella pagina della classe (numero successivo)
+OK   B38 Tessere: stampa (tutte e 'dal numero N'), QR con codice casuale
+OK   B39 Prestito dall'elenco della classe: scadenza mostrata (oggi + 21 giorni), 'Libri di…'
+OK   B40 Prestito: 'Nuovo bambino' dall'elenco con promemoria per il registro
+OK   B41 Prestito con il QR della tessera: il database sceglie la prima copia libera
+OK   B42 Prestito: tessera di un'altra classe (insegnante) rifiutata
+OK   B43 Prestito: libro prima della tessera / libro non catalogato / codice non valido
+OK   B44 Prestito: tutte le copie fuori → messaggio; copia persa non prestata
+OK   B45 Prestito (insegnante): unica copia in prestito a un'altra classe → messaggio chiaro
+OK   B46 Disponibili nel catalogo: cala dopo il prestito e torna su dopo la riconsegna (da 'Libri di…')
+OK   B47 Riconsegna: un solo prestito aperto → chiuso subito
+OK   B48 Riconsegna: libro in prestito a più bambini → chiede chi lo riporta
+OK   B49 Riconsegna (insegnante): libro in prestito a un'altra classe non visibile
+OK   B50 Riconsegna: inquadrando una tessera si apre il bambino con i suoi libri
+FAIL B51 Prestiti in corso (bibliotecario): tutti, ordinati per scadenza, ritardi in evidenza
+       → Scaduto 5 giorni fa (ore 10): l'app scrive «In ritardo di 4 giorni» invece di «In ritardo di 5 giorni»
+FAIL B52 Prestito scaduto ieri: alle 10 di mattina deve risultare 'In ritardo di 1 giorno'
+       → Scaduto ieri, ore 10: l'app scrive «Da riportare entro il 17 dicembre»
+OK   B53 Prestiti in corso (insegnante): solo le sue classi; riconsegna dalla lista
+FAIL B54 Prestiti: con un solo libro la frase è al singolare ('1 libro in prestito')
+       → Scritto: «1 libri in prestito»
+OK   B55 Altro: cambio del nome, privacy, Esci
+OK   B56 Impostazioni e Utenti: solo per l'amministratore
+OK   B57 Impostazioni: codice di meno di 8 caratteri rifiutato, salvataggio, il vecchio codice non vale più
+OK   B58 Impostazioni: 'Email degli amministratori designati' salvate (una per riga), chi si registra con quella email diventa amministratore
+OK   B59 Utenti e ruoli: cambio ruolo, disattivazione, l'admin non può togliersi i poteri
+OK   B60 Fine anno: 'Passa in 5ª' con conferma; ultimo anno 'Chiudi la classe' libera l'animale; infanzia senza
+OK   B61 Aprire direttamente index.html#scansiona e #tessere (staff): niente pagina bianca
+OK   B62 Nuovi messaggi: copia appena prestata da altri / sessione scaduta
+OK   B63 Telefono 360 px: nessuna pagina scorre di lato
+FAIL B64 Pulsanti e campi alti almeno 44 px; pulsanti con sola icona hanno un'etichetta
+       → Catalogo: «Tutti» 38px ; Catalogo: «🧸 Infanzia» 38px ; Catalogo: «✏️ Primaria» 38px ; Catalogo: «🎒 Medie» 38px ; Catalogo: «🟢 Disponibili» 38px ; Tessere: «+ Mia» 38px ; Tessere: «✔ Mia» 38px ; Pulsante con sola icona senza etichetta: «↩️» in riga 'Pinocchio'
+OK   B65 Tablet/computer: il catalogo si dispone su più colonne
+OK   B66 Caratteri Fredoka e Nunito dal sito, nessuna richiesta a Google Fonts
+OK   B67 Visitatore: dal database chiede solo il catalogo (niente prestiti, tessere, classi, utenti)
+OK   B68 Catalogo con più di 1000 libri: li carica tutti a blocchi e la ricerca trova anche gli ultimi
+OK   B69 Database irraggiungibile: messaggio comprensibile, non pagina bianca
+OK   B70 Database: i bambini non hanno colonne con dati personali; ruolo/attivo non modificabili direttamente
+OK   B72 Errore di rete nel caricare profilo/classi: schermata 'Niente collegamento' con 'Riprova'
+OK   B73 Link dell'email scaduto (error_description nell'indirizzo): avviso comprensibile
+OK   B74 Pulizia di fine anno (solo admin): conferma, poi 'Fatto: tolti N prestiti vecchi e M tessere.'
+OK   B75 Doppio tocco su un pulsante: l'azione parte una volta sola
+OK   B76 Google Libri non risponde: dopo circa 7 secondi si passa avanti (niente attesa infinita)
+FAIL B77 Codice della scuola lungo (16 caratteri, permesso dalle impostazioni): si può scrivere in registrazione e nella schermata del codice
+       → Il campo taglia il codice: schermata codice «SCUOLAARCOBA», registrazione «SCUOLAARCOBA» (codice vero SCUOLAARCOBALENO)
+OK   B71 Nessun errore nella console del browser durante tutte le prove
+
+Prove: 77 · superate: 70 · fallite: 7

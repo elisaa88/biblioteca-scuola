@@ -126,7 +126,12 @@
     return box;
   }
   function data(d) { try { return new Date(d).toLocaleDateString("it-IT", { day: "numeric", month: "long" }); } catch (e) { return d; } }
-  function giorni(d) { return Math.round((new Date(d + "T23:59:59") - new Date()) / 86400000); }
+  function giorni(d) {
+    // giorni di calendario tra oggi e la scadenza (mezzanotte contro mezzanotte)
+    var oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+    var p = String(d).slice(0, 10).split("-");
+    return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - oggi) / 86400000);
+  }
   function statoPrestito(p) {
     var g = giorni(p.scadenza);
     if (g < 0) return h("span", { class: "late" }, h("i", { class: "dot late" }), "In ritardo di " + (-g) + (g === -1 ? " giorno" : " giorni"));
@@ -435,7 +440,7 @@
     var nome = h("input", { class: "i", autocomplete: "name", maxlength: "60" });
     var email = h("input", { class: "i", type: "email", autocomplete: "email", required: true });
     var pass = h("input", { class: "i", type: "password", autocomplete: modo === "registrati" ? "new-password" : "current-password", minlength: "6" });
-    var codice = h("input", { class: "i", autocomplete: "off", maxlength: "12", style: "text-transform:uppercase" });
+    var codice = h("input", { class: "i", autocomplete: "off", maxlength: "20", style: "text-transform:uppercase" });
     var form = h("form", { class: "stack" });
     if (modo === "registrati") form.appendChild(h("label", { class: "f" }, "Nome e cognome", nome));
     form.appendChild(h("label", { class: "f" }, "Email", email));
@@ -487,7 +492,7 @@
   }
   function vistaCodice() {
     var w = h("div", { class: "stack auth" }, top("Benvenuta/o!", "Codice della scuola", "🏫"));
-    var codice = h("input", { class: "i", autocomplete: "off", maxlength: "12", style: "text-transform:uppercase" });
+    var codice = h("input", { class: "i", autocomplete: "off", maxlength: "20", style: "text-transform:uppercase" });
     var msg = h("div", { role: "status" });
     var form = h("form", { class: "card stack" },
       h("p", null, "Per entrare nell'area insegnanti scrivi il codice della scuola. Te lo dà l'amministratore della biblioteca."),
@@ -591,13 +596,14 @@
             if (ins.error) throw ins.error;
             id = ins.data.id; b.id = id; esiste = true; b.appenaCreato = true; // se la rete cade dopo, riprovando si aggiunge solo la copia
           }
-          if (foto) { try { await caricaCopertina(id, foto); } catch (e) { toast("Libro salvato, ma la copertina no: " + errMsg(e)); } }
+          var fotoNo = false;
+          if (foto) { try { await caricaCopertina(id, foto); } catch (e) { fotoNo = true; } }
           else if (!esisteGia && (b.copertina || b.isbn)) copiaCopertina(id, b.copertina, b.isbn);
           var c = await sb.rpc("aggiungi_copia", { l: id });
           if (c.error) throw c.error;
           oggi++; cont.textContent = "Oggi hai catalogato " + oggi + (oggi === 1 ? " libro" : " libri") + ".";
           catalogoCache = null;
-          var fatto = "✅ Salvato: " + (titolo.value || b.titolo) + " (copia n. " + c.data.numero + "). Inquadra il prossimo!";
+          var fatto = "✅ Salvato: " + (titolo.value || b.titolo) + " (copia n. " + c.data.numero + ")." + (fotoNo ? " Ma la copertina no: riprova la foto dal catalogo." : " Inquadra il prossimo!");
           if (!scanCtl) { vai("scansiona", { modo: "cataloga" }); toast(fatto); return; } // la fotocamera era stata spenta per la foto: riparte
           clear(res); res.appendChild(h("p", { class: "msg ok" }, fatto));
           cam.pause(false);
@@ -687,16 +693,52 @@
       cam.pause(true); clear(res);
       try {
         var l = await sb.from("libri").select("id,titolo").eq("isbn", isbn).maybeSingle();
-        if (!l.data) throw new Error("Questo libro non è ancora in catalogo.");
-        var r = await sb.rpc("presta_libro", { libro_id: l.data.id, bambino_id: bimbo.id });
-        if (r.error) throw r.error;
-        catalogoCache = null;
-        res.appendChild(h("p", { class: "msg ok" }, "✅ Prestito registrato: " + l.data.titolo + ". Da riportare entro il " + data(r.data.scadenza) + "."));
-        libriDi();
+        if (l.error) throw l.error;
+        if (!l.data) return await senzaCodice(isbn);
+        await presta(l.data);
       } catch (e) { res.appendChild(h("p", { class: "msg no" }, errMsg(e))); }
       setTimeout(function () { cam.pause(false); }, 1200);
     });
-    p.appendChild(cam); p.appendChild(res);
+    async function presta(libro) {
+      var r = await sb.rpc("presta_libro", { libro_id: libro.id, bambino_id: bimbo.id });
+      if (r.error) throw r.error;
+      catalogoCache = null;
+      clear(res);
+      res.appendChild(h("p", { class: "msg ok" }, "✅ Prestito registrato: " + libro.titolo + ". Da riportare entro il " + data(r.data.scadenza) + "."));
+      libriDi();
+    }
+    // libro catalogato senza codice a barre (es. cercato per titolo): lo si sceglie dall'elenco e gli si dà il codice
+    async function senzaCodice(isbn) {
+      // con isbn: libri catalogati senza codice, a cui si collega il codice letto; senza: tutti i libri, cercati per titolo
+      var qy = sb.from("libri").select("id,titolo,autori,copertina").order("titolo").limit(1000);
+      if (isbn) qy = qy.is("isbn", null);
+      var r = await qy;
+      if (r.error) throw r.error;
+      var libri = r.data || [];
+      if (!libri.length) { res.appendChild(h("p", { class: "msg no" }, "Questo libro non è ancora in catalogo: chiedi a una bibliotecaria di catalogarlo.")); setTimeout(function () { cam.pause(false); }, 1200); return; }
+      var lista = h("div", { class: "list" });
+      var filtro = h("input", { class: "i", placeholder: "Cerca il titolo…", type: "search" });
+      function mostra() {
+        clear(lista);
+        var q = filtro.value.trim().toLowerCase();
+        libri.filter(function (b) { return !q || (b.titolo + " " + b.autori).toLowerCase().indexOf(q) >= 0; }).slice(0, 30).forEach(function (b) {
+          lista.appendChild(h("button", { class: "item", type: "button", style: "border:0;text-align:left;width:100%", onclick: async function () {
+            if (isbn) { var c = await sb.rpc("collega_isbn", { libro_id: b.id, codice: isbn }); if (c.error) throw c.error; }
+            await presta(b);
+            setTimeout(function () { cam.pause(false); }, 1200);
+          } }, copertina(b, "mini"), h("div", { class: "grow" }, h("b", null, b.titolo), h("span", { class: "small muted" }, b.autori || ""))));
+        });
+      }
+      filtro.addEventListener("input", mostra);
+      res.appendChild(h("div", { class: "card stack" },
+        h("p", { class: "msg info", style: "margin:0" }, isbn ? "Non trovo questo codice. Il libro è stato catalogato senza codice a barre? Toccalo qui sotto: gli salvo il codice e faccio il prestito." : "Cerca il libro per titolo e toccalo: faccio il prestito."),
+        filtro, lista,
+        h("button", { class: "btn s", type: "button", onclick: function () { clear(res); cam.pause(false); } }, "Non è nessuno di questi")));
+      mostra();
+    }
+    p.appendChild(cam);
+    p.appendChild(h("button", { class: "btn s w", type: "button", onclick: async function () { cam.pause(true); clear(res); await senzaCodice(null); } }, "📕 Libro senza codice a barre? Cercalo per titolo"));
+    p.appendChild(res);
     var suoi = h("div", { class: "list" });
     p.appendChild(h("p", { class: "sec" }, "Libri di " + codiceBimbo(bimbo, c))); p.appendChild(suoi);
     p.appendChild(h("button", { class: "btn s", type: "button", onclick: function () { vai("scansiona", { modo: "presta" }); } }, "✔ Fatto, prossimo bambino"));
@@ -707,7 +749,7 @@
       r.data.forEach(function (x) {
         var lib = x.copie && x.copie.libri || {};
         suoi.appendChild(h("div", { class: "item" }, copertina(lib, "mini"), h("div", { class: "grow" }, h("b", null, lib.titolo || "?"), statoPrestito(x)),
-          h("button", { class: "btn s", type: "button", onclick: async function () { var q = await sb.rpc("restituisci", { copia_id: x.copia }); if (q.error) return toast(errMsg(q.error)); catalogoCache = null; toast("Riconsegnato!"); libriDi(); } }, "↩️")));
+          h("button", { class: "btn s", type: "button", onclick: async function () { var q = await sb.rpc("restituisci", { copia_id: x.copia }); if (q.error) return toast(errMsg(q.error)); catalogoCache = null; toast("Riconsegnato!"); libriDi(); }, "aria-label": "Riconsegnato" }, "↩️")));
       });
     }
     libriDi();
@@ -760,7 +802,7 @@
       var r = await sb.from("prestiti").select("id,scadenza,copia,bambino,bambini(numero,classe),copie(numero,libri(id,titolo,copertina))").is("restituito_il", null).order("scadenza");
       if (r.error) { info.textContent = errMsg(r.error); return; }
       var d = r.data || [], ritardo = d.filter(function (x) { return giorni(x.scadenza) < 0; }).length;
-      info.textContent = d.length ? d.length + " libri in prestito" + (ritardo ? " · " + ritardo + " in ritardo" : "") : "Nessun libro in prestito" + (cataloga() ? "." : " nelle tue classi.");
+      info.textContent = d.length ? d.length + (d.length === 1 ? " libro" : " libri") + " in prestito" + (ritardo ? " · " + ritardo + " in ritardo" : "") : "Nessun libro in prestito" + (cataloga() ? "." : " nelle tue classi.");
       d.forEach(function (x) {
         var c = classe(x.bambini && x.bambini.classe) || {}, lib = x.copie && x.copie.libri || {};
         lista.appendChild(h("div", { class: "item" }, copertina(lib, "mini"),
@@ -833,7 +875,7 @@
       if (!sezione.value.trim()) return toast("Scrivi la sezione.");
       if (!scelto) return toast("Scegli l'animale della classe.");
       go.disabled = true;
-      var r = await sb.from("classi").insert({ ordine: ordine.value, anno: MAX_ANNO[ordine.value] ? Number(anno.value) : null, sezione: sezione.value.trim().toUpperCase().slice(0, 1) === sezione.value.trim().slice(0, 1) && sezione.value.trim().length === 1 ? sezione.value.trim().toUpperCase() : sezione.value.trim(), animale: scelto }).select("id").single();
+      var r = await sb.from("classi").insert({ ordine: ordine.value, anno: MAX_ANNO[ordine.value] ? Number(anno.value) : null, sezione: sezione.value.trim().length === 1 ? sezione.value.trim().toUpperCase() : sezione.value.trim(), animale: scelto }).select("id").single();
       go.disabled = false;
       if (r.error) return toast(errMsg(r.error));
       if (!cataloga()) await sb.from("mie_classi").insert({ insegnante: S.session.user.id, classe: r.data.id });
