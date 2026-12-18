@@ -260,7 +260,7 @@
     try {
       toast("Carico la copertina…");
       var url = await caricaCopertina(b.id, f);
-      b.copertina = url; clear(box).appendChild(h("img", { src: url, alt: "" }));
+      b.copertina = url; catalogoCache = null; clear(box).appendChild(h("img", { src: url, alt: "" }));
       toast("Copertina salvata!");
     } catch (e) { toast(errMsg(e)); }
   }
@@ -360,9 +360,92 @@
     if (S.recupero) return $app.appendChild(vistaNuovaPassword());
     if (S.vista === "accesso") return $app.appendChild(vistaAccesso());
     if (S.session && S.profilo && !S.profilo.attivo) return $app.appendChild(vistaCodice());
-    if (!staff() && S.vista !== "catalogo") S.vista = "catalogo";
-    var f = { catalogo: vistaCatalogo, scansiona: vistaScansiona, prestiti: vistaPrestiti, tessere: vistaTessere, altro: vistaAltro }[S.vista] || vistaCatalogo;
+    if (!staff() && S.vista !== "catalogo" && S.vista !== "libro") S.vista = "catalogo";
+    var f = { catalogo: vistaCatalogo, libro: vistaLibro, scansiona: vistaScansiona, prestiti: vistaPrestiti, tessere: vistaTessere, altro: vistaAltro }[S.vista] || vistaCatalogo;
     $app.appendChild(f());
+  }
+
+  /* ---------- scheda di un libro ---------- */
+  function vistaLibro() {
+    if (!S.opts.id) { S.vista = "catalogo"; return vistaCatalogo(); }
+    var w = h("div", { class: "stack" });
+    w.appendChild(h("button", { class: "link", type: "button", style: "align-self:flex-start", onclick: function () { vai("catalogo"); } }, "← Torna al catalogo"));
+    var corpo = h("div", { class: "stack" }, h("p", { class: "muted small" }, "Carico il libro…"));
+    w.appendChild(corpo);
+    var id = Number(S.opts.id);
+    (async function () {
+      var lista = catalogoCache || await leggiCatalogo();
+      var b = lista.filter(function (x) { return x.id === id; })[0];
+      if (!b) { lista = await leggiCatalogo(); b = lista.filter(function (x) { return x.id === id; })[0]; }
+      clear(corpo);
+      if (!b) return corpo.appendChild(h("p", { class: "msg no" }, "Questo libro non è più in catalogo."));
+      disegnaScheda(b);
+    })().catch(function (e) { clear(corpo); corpo.appendChild(h("p", { class: "msg no" }, errMsg(e))); });
+
+    function disegnaScheda(b) {
+      var cov = copertina(b, "big");
+      var badge = b.disponibili > 0 ? h("span", { class: "badge ok" }, h("i", { class: "dot ok" }), b.disponibili === 1 ? "C'è (1 copia libera)" : "C'è (" + b.disponibili + " copie libere)")
+        : h("span", { class: "badge no" }, h("i", { class: "dot no" }), b.copie ? "Tutte le copie sono in prestito" : "Non disponibile");
+      corpo.appendChild(h("div", { class: "card scheda" }, cov, h("div", { class: "stack", style: "gap:6px;min-width:0" },
+        h("h2", { style: "margin:0" }, b.titolo),
+        b.autori ? h("p", { style: "margin:0;font-weight:700" }, b.autori) : null,
+        h("p", { class: "small muted", style: "margin:0" }, [b.editore, b.anno, b.isbn ? "ISBN " + b.isbn : "Senza codice a barre"].filter(Boolean).join(" · ")),
+        badge)));
+      if (!staff()) return;
+      var copie = h("div", { class: "list" }, h("p", { class: "small muted" }, "Carico le copie…"));
+      corpo.appendChild(h("h2", { class: "sec" }, "📚 Copie"));
+      corpo.appendChild(copie);
+      async function leggiCopie() {
+        var r = await sb.rpc("copie_libro", { libro_id: b.id });
+        if (r.error) throw r.error;
+        clear(copie);
+        if (!r.data.length) copie.appendChild(h("p", { class: "small muted" }, "Nessuna copia."));
+        r.data.forEach(function (c) {
+          var stato;
+          if (c.stato !== "ok") stato = h("span", { class: "late" }, "⚠️ " + (c.stato === "persa" ? "Persa" : "Rovinata"));
+          else if (!c.in_prestito) stato = h("span", { class: "ok" }, h("i", { class: "dot ok" }), "C'è");
+          else if (c.bambino_numero) {
+            var cl = classe(c.classe) || {};
+            stato = h("span", null, "🔴 In prestito a " + animale(cl.animale).e + " " + codiceBimbo({ numero: c.bambino_numero }, cl) + (cl.ordine ? " · " + breveClasse(cl) : ""),
+              h("br"), statoPrestito({ scadenza: c.scadenza }));
+          } else stato = h("span", null, "🔴 In prestito (a un'altra classe)");
+          var azioni = h("div", { class: "row", style: "gap:6px" });
+          if (cataloga()) {
+            if (c.stato === "ok") azioni.appendChild(h("button", { class: "btn s", type: "button", onclick: async function () {
+              if (!confirm("Segno la copia n. " + c.numero + " come persa?" + (c.in_prestito ? " Il prestito viene chiuso." : ""))) return;
+              var q = await sb.rpc("segna_copia", { copia_id: c.copia, nuovo: "persa" }); if (q.error) throw q.error;
+              aggiorna("Copia segnata come persa.");
+            } }, "Persa"));
+            else azioni.appendChild(h("button", { class: "btn s", type: "button", onclick: async function () {
+              var q = await sb.rpc("segna_copia", { copia_id: c.copia, nuovo: "ok" }); if (q.error) throw q.error;
+              aggiorna("Copia di nuovo disponibile.");
+            } }, "Ritrovata"));
+            if (!c.in_prestito) azioni.appendChild(h("button", { class: "btn s", type: "button", "aria-label": "Togli la copia n. " + c.numero, onclick: async function () {
+              if (!confirm("Tolgo la copia n. " + c.numero + " dal catalogo?")) return;
+              var q = await sb.rpc("togli_copia", { copia_id: c.copia }); if (q.error) throw q.error;
+              aggiorna("Copia tolta.");
+            } }, "🗑️"));
+          }
+          copie.appendChild(h("div", { class: "item" }, h("div", { class: "grow" }, h("b", null, "Copia n. " + c.numero), h("span", { class: "small" }, stato)), azioni));
+        });
+      }
+      async function aggiorna(msg) { catalogoCache = null; toast(msg); var l = await leggiCatalogo(); var nb = l.filter(function (x) { return x.id === b.id; })[0]; clear(corpo); if (nb) disegnaScheda(nb); else vai("catalogo"); }
+      leggiCopie().catch(function (e) { clear(copie); copie.appendChild(h("p", { class: "msg no" }, errMsg(e))); });
+      if (!cataloga()) return;
+      corpo.appendChild(h("div", { class: "card stack" },
+        h("button", { class: "btn w", type: "button", onclick: function () { fotografaCopertina(b, cov); } }, b.copertina ? "📸 Cambia la foto della copertina" : "📸 Aggiungi la foto della copertina"),
+        h("button", { class: "btn s w", type: "button", onclick: async function () {
+          var q = await sb.rpc("aggiungi_copia", { l: b.id }); if (q.error) throw q.error;
+          aggiorna("Aggiunta la copia n. " + q.data.numero + ".");
+        } }, "➕ Aggiungi una copia"),
+        h("button", { class: "btn s w danger", type: "button", onclick: async function () {
+          if (!confirm("Vuoi togliere \"" + b.titolo + "\" dal catalogo, con tutte le sue copie? Non si può annullare.")) return;
+          var q = await sb.rpc("togli_libro", { libro_id: b.id }); if (q.error) throw q.error;
+          if (q.data && q.data.indexOf(NOSTRE) === 0) sb.storage.from("copertine").remove([q.data.slice(NOSTRE.length)]).then(function () {}, function () {});
+          catalogoCache = null; toast("Libro tolto dal catalogo."); vai("catalogo");
+        } }, "🗑️ Togli il libro dal catalogo")));
+    }
+    return w;
   }
 
   /* ---------- catalogo (per tutti, anche senza account) ---------- */
@@ -405,14 +488,10 @@
       vis.slice(0, 300).forEach(function (b) {
         var badge = b.disponibili > 0 ? h("span", { class: "badge ok" }, h("i", { class: "dot ok" }), "C'è") : h("span", { class: "badge no" }, h("i", { class: "dot no" }), b.copie ? "In prestito" : "Non disponibile");
         var cov = copertina(b);
-        if (cataloga()) {
-          cov.setAttribute("role", "button"); cov.setAttribute("tabindex", "0"); cov.style.cursor = "pointer";
-          cov.setAttribute("aria-label", "Fotografa la copertina di " + b.titolo);
-          if (!b.copertina) cov.appendChild(h("span", { class: "camtag", "aria-hidden": "true" }, "📸"));
-          cov.addEventListener("click", function () { fotografaCopertina(b, cov); });
-        }
-        grid.appendChild(h("article", { class: "book" }, cov, h("div", { class: "info" }, h("h3", null, b.titolo),
-          h("p", null, [b.autori, b.copie + (b.copie === 1 ? " copia" : " copie")].filter(Boolean).join(" · ")), badge)));
+        grid.appendChild(h("button", { class: "book", type: "button", "aria-label": "Apri " + b.titolo, onclick: function () { vai("libro", { id: b.id }); } },
+          cov, h("div", { class: "info" }, h("h3", null, b.titolo),
+          h("p", null, [b.autori, b.copie + (b.copie === 1 ? " copia" : " copie")].filter(Boolean).join(" · ")), badge),
+          h("span", { class: "freccia", "aria-hidden": "true" }, "›")));
       });
       if (vis.length > 300) info.textContent += " (ne mostro 300: cerca per trovare gli altri)";
     }

@@ -427,3 +427,57 @@ begin
 end $$;
 revoke all on function public.collega_isbn(bigint, text) from anon, authenticated, public;
 grant execute on function public.collega_isbn(bigint, text) to authenticated;
+
+-- ============================================================
+-- scheda_libro: copie di un libro, copie perse/rovinate, togliere copie o libri
+-- ============================================================
+create or replace function public.copie_libro(libro_id bigint)
+returns table(copia bigint, numero int, stato text, in_prestito boolean, scadenza date, bambino_numero int, classe bigint)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.numero, c.stato, p.id is not null, p.scadenza,
+    case when p.id is not null and public.mia_classe(b.classe) then b.numero end,
+    case when p.id is not null and public.mia_classe(b.classe) then b.classe end
+  from public.copie c
+  left join public.prestiti p on p.copia = c.id and p.restituito_il is null
+  left join public.bambini b on b.id = p.bambino
+  where c.libro = libro_id and public.sono_staff()
+  order by c.numero
+$$;
+revoke all on function public.copie_libro(bigint) from anon, authenticated, public;
+grant execute on function public.copie_libro(bigint) to authenticated;
+
+create or replace function public.segna_copia(copia_id bigint, nuovo text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.posso_catalogare() then raise exception 'Non hai i permessi'; end if;
+  if nuovo not in ('ok', 'persa', 'rovinata') then raise exception 'Stato non valido'; end if;
+  if nuovo <> 'ok' then
+    update public.prestiti set restituito_il = now() where copia = copia_id and restituito_il is null;
+  end if;
+  update public.copie set stato = nuovo where id = copia_id;
+end $$;
+revoke all on function public.segna_copia(bigint, text) from anon, authenticated, public;
+grant execute on function public.segna_copia(bigint, text) to authenticated;
+
+create or replace function public.togli_copia(copia_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.posso_catalogare() then raise exception 'Non hai i permessi'; end if;
+  if exists (select 1 from public.prestiti where copia = copia_id and restituito_il is null) then
+    raise exception 'Questa copia è in prestito: prima registra la riconsegna.'; end if;
+  delete from public.copie where id = copia_id;
+end $$;
+create or replace function public.togli_libro(libro_id bigint) returns text
+language plpgsql security definer set search_path = public as $$
+declare cop text;
+begin
+  if not public.posso_catalogare() then raise exception 'Non hai i permessi'; end if;
+  if exists (select 1 from public.prestiti p join public.copie c on c.id = p.copia where c.libro = libro_id and p.restituito_il is null) then
+    raise exception 'Una copia di questo libro è in prestito: prima registra la riconsegna.'; end if;
+  delete from public.libri where id = libro_id returning copertina into cop;
+  return coalesce(cop, '');
+end $$;
+revoke all on function public.togli_copia(bigint) from anon, authenticated, public;
+revoke all on function public.togli_libro(bigint) from anon, authenticated, public;
+grant execute on function public.togli_copia(bigint) to authenticated;
+grant execute on function public.togli_libro(bigint) to authenticated;
