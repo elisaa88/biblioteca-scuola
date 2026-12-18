@@ -10,7 +10,7 @@ catalogare i libri senza scrivere, prestarli ai bambini in pochi secondi e far v
 ## 2. Utenti
 | Chi | Quanti (circa) | Cosa fa |
 |---|---|---|
-| Amministratore | 1–2 | Il primo che si registra. Gestisce utenti, ruoli, codice della scuola, giorni di prestito. Può anche catalogare. |
+| Amministratore | 1–2 | Designato dalla scuola: chi si registra con un'email scritta tra gli "amministratori designati" nelle impostazioni. Gestisce utenti, ruoli, codice della scuola, giorni di prestito. Può anche catalogare. |
 | Bibliotecario/a | pochi | Cataloga i libri (scansione, ricerca, foto della copertina), vede tutte le classi. |
 | Insegnante | decine | Fa prestiti e riconsegne per le sue classi, crea le tessere dei suoi bambini. |
 | Bambini e famiglie | fino a ~2000 bambini | Nessun account: guardano solo il catalogo. Hanno una tessera anonima "animale + numero" con QR. |
