@@ -209,12 +209,17 @@ begin
 end $$;
 
 -- ---------- catalogo pubblico (per i bambini, senza account): niente prestiti né tessere ----------
-create or replace view public.catalogo as
-select l.id, l.isbn, l.titolo, l.autori, l.editore, l.anno, l.copertina, l.eta, l.creato_il,
-  (select count(*) from public.copie c where c.libro = l.id and c.stato = 'ok')::int as copie,
-  (select count(*) from public.copie c where c.libro = l.id and c.stato = 'ok'
-     and not exists (select 1 from public.prestiti p where p.copia = c.id and p.restituito_il is null))::int as disponibili
-from public.libri l;
+drop view if exists public.catalogo;
+create or replace function public.catalogo()
+returns table (id bigint, isbn text, titolo text, autori text, editore text, anno text, copertina text, eta text,
+               creato_il timestamptz, copie int, disponibili int)
+language sql stable security definer set search_path = public as $$
+  select l.id, l.isbn, l.titolo, l.autori, l.editore, l.anno, l.copertina, l.eta, l.creato_il,
+    (select count(*) from public.copie c where c.libro = l.id and c.stato = 'ok')::int,
+    (select count(*) from public.copie c where c.libro = l.id and c.stato = 'ok'
+       and not exists (select 1 from public.prestiti p where p.copia = c.id and p.restituito_il is null))::int
+  from public.libri l
+$$;
 
 -- ---------- regole di sicurezza (Row Level Security) ----------
 alter table public.impostazioni enable row level security;
@@ -277,7 +282,6 @@ create policy pre_leggi on public.prestiti for select using (
 -- ---------- permessi: chi può fare cosa (oltre alle regole qui sopra) ----------
 revoke all on all tables in schema public from anon, authenticated;
 revoke all on all functions in schema public from anon, authenticated, public;
-grant select on public.catalogo to anon, authenticated;
 grant select, update (nome_scuola, codice_scuola, giorni_prestito) on public.impostazioni to authenticated;
 grant select, update (nome) on public.profili to authenticated;
 grant select, insert (ordine, anno, sezione, animale), update (anno, sezione, attiva) on public.classi to authenticated;
@@ -298,3 +302,6 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.elenco_utenti() from anon, public;
 grant execute on function public.elenco_utenti() to authenticated;
+
+revoke all on function public.catalogo() from public;
+grant execute on function public.catalogo() to anon, authenticated;

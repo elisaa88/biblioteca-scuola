@@ -261,7 +261,7 @@
   async function leggiCatalogo() {
     var tutti = [], da = 0, passo = 1000;
     for (;;) {
-      var r = await sb.from("catalogo").select("*").order("titolo").range(da, da + passo - 1);
+      var r = await sb.rpc("catalogo").order("titolo").range(da, da + passo - 1);
       if (r.error) throw r.error;
       tutti = tutti.concat(r.data || []);
       if (!r.data || r.data.length < passo) break;
