@@ -7,8 +7,8 @@
   var SUPABASE_KEY = "sb_publishable_fTwzwNibX5ZNw-FvrODIew_2n1dm5it"; // chiave pubblica: i dati li proteggono le regole del database
   var GOOGLE_ON = false;  // si accende quando l'accesso con Google è configurato su Supabase
   var QR_PREFIX = "BIBLIO:";
-  var GOOGLE_BOOKS_KEY = ""; // chiave di Google Libri (limitata a questo sito): senza, Google risponde poco perché la quota gratuita è condivisa
-  function gUrl(q, n) { return "https://www.googleapis.com/books/v1/volumes?q=" + encodeURIComponent(q) + "&maxResults=" + n + (GOOGLE_BOOKS_KEY ? "&key=" + GOOGLE_BOOKS_KEY : ""); }
+  var GOOGLE_BOOKS_KEY = "AIzaSyCRmdyVXgqo-Np5maKETegKAJ-c9pn-CAU"; // chiave di Google Libri (limitata a questo sito): senza, Google risponde poco perché la quota gratuita è condivisa
+  function gUrl(q, n) { return "https://www.googleapis.com/books/v1/volumes?q=" + encodeURIComponent(q) + "&maxResults=" + n + "&country=IT" + (GOOGLE_BOOKS_KEY ? "&key=" + GOOGLE_BOOKS_KEY : ""); }
   function daOL(d) {
     var a = d.author_name || (d.authors || []).map(function (x) { return x.name; });
     var cov = d.cover_i ? "https://covers.openlibrary.org/b/id/" + d.cover_i + "-M.jpg" : (d.cover && (d.cover.medium || d.cover.small)) || "";
