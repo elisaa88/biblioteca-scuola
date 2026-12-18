@@ -519,24 +519,27 @@
       var eta = h("select", { class: "i" }, h("option", { value: "" }, "—"), h("option", { value: "infanzia" }, "Infanzia"), h("option", { value: "primaria" }, "Primaria"), h("option", { value: "secondaria" }, "Medie"));
       var salva = h("button", { class: "btn g", type: "button" }, esiste ? "Aggiungi la copia n. " + nCopia : "Salva ✓");
       var annulla = h("button", { class: "btn s", type: "button", onclick: function () { clear(res); cam.pause(false); } }, "Annulla");
+      var foto = null;
+      var cov = copertina(b);
+      cov.style.cursor = "pointer"; cov.setAttribute("role", "button"); cov.setAttribute("aria-label", "Aggiungi foto della copertina");
+      var fotoBtn = h("button", { class: "btn " + (b.copertina ? "s" : "p") + " w", type: "button" }, b.copertina ? "📸 Cambia foto della copertina" : "📸 Aggiungi foto della copertina");
+      async function prendiFoto() {
+        var f = await scegliFoto(); if (!f) return;
+        foto = f; fotoBtn.textContent = "✅ Foto pronta (tocca per rifarla)";
+        clear(cov).appendChild(h("img", { src: URL.createObjectURL(f), alt: "" }));
+      }
+      fotoBtn.addEventListener("click", prendiFoto); cov.addEventListener("click", prendiFoto);
       var card = h("div", { class: "card stack" },
-        h("div", { class: "found" }, copertina(b), h("div", null,
+        h("div", { class: "found" }, cov, h("div", null,
           h("h3", null, b.titolo || "Libro non trovato negli archivi"),
           h("p", { class: "small muted" }, [b.autori, b.editore, b.anno].filter(Boolean).join(" · ") || "ISBN " + b.isbn),
-          h("p", { class: "small " + (esiste ? "ok" : nonTrovato ? "late" : "ok") }, esiste ? "✔ È già in catalogo: diventa la copia n. " + nCopia : nonTrovato ? "Scrivi tu titolo e autore" : "✔ Trovato!"))));
+          h("p", { class: "small " + (esiste ? "ok" : nonTrovato ? "late" : "ok") }, esiste ? "✔ È già in catalogo: diventa la copia n. " + nCopia : nonTrovato ? "Scrivi tu titolo e autore" : "✔ Trovato!"))),
+        fotoBtn);
       if (!esiste) {
         card.appendChild(h("label", { class: "f" }, "Titolo", titolo));
         card.appendChild(h("label", { class: "f" }, "Autore", autori));
         card.appendChild(h("label", { class: "f" }, "Per quale età? (facoltativo)", eta));
       }
-      var foto = null;
-      var fotoBtn = h("button", { class: "btn s", type: "button", onclick: async function () {
-        var f = await scegliFoto(); if (!f) return;
-        foto = f; fotoBtn.textContent = "✅ Copertina pronta";
-        var anteprima = card.querySelector(".found .cover");
-        if (anteprima) clear(anteprima).appendChild(h("img", { src: URL.createObjectURL(f), alt: "" }));
-      } }, "📸 Fotografa la copertina");
-      card.appendChild(fotoBtn);
       card.appendChild(h("div", { class: "row" }, annulla, salva));
       res.appendChild(card);
       salva.addEventListener("click", async function () {
