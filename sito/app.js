@@ -79,6 +79,9 @@
     if (/Failed to fetch|NetworkError|network/i.test(m)) return "Non riesco a collegarmi: controlla la connessione.";
     if (/classi_animale_unico/.test(m)) return "Questo animale è già di un'altra classe.";
     if (/classi_unica/.test(m)) return "Questa classe esiste già.";
+    if (/Tutte le copie/.test(m)) return "Tutte le copie di questo libro risultano in prestito. Se l'hai in mano, prima fai la riconsegna.";
+    if (/una_copia_un_prestito|già in prestito/.test(m)) return "Questa copia è appena stata prestata: riprova.";
+    if (/JWT expired|session/i.test(m)) return "La sessione è scaduta: entra di nuovo.";
     if (/libri_isbn_key|duplicate key/.test(m)) return "Questo libro è già in catalogo.";
     if (/permission denied|row-level security|Non hai i permessi/i.test(m)) return "Non hai i permessi per farlo.";
     return m || "Qualcosa non è andato. Riprova.";
@@ -188,6 +191,7 @@
 
   /* ---------- foto della copertina ---------- */
   function scegliFoto() {
+    stopScan(); // la fotocamera dello scanner va spenta prima di aprire quella per la foto
     return new Promise(function (ok) {
       var inp = h("input", { type: "file", accept: "image/*", capture: "environment", style: "display:none" });
       inp.addEventListener("change", function () { ok(inp.files && inp.files[0] || null); inp.remove(); });
@@ -263,7 +267,7 @@
 
   /* ---------- stato ---------- */
   var sb = LIB.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-  var S = { session: null, profilo: null, recupero: false, vista: "catalogo", classi: [], mie: [], filtroEta: "", cerca: "" };
+  var S = { session: null, profilo: null, recupero: false, vista: "catalogo", classi: [], mie: [], filtroEta: "", cerca: "", opts: {} };
   function ruolo() { return S.profilo && S.profilo.attivo ? S.profilo.ruolo : null; }
   function staff() { return !!ruolo(); }
   function cataloga() { return ruolo() === "bibliotecario" || ruolo() === "amministratore"; }
@@ -550,14 +554,16 @@
             if (!titolo.value.trim()) { toast("Scrivi il titolo."); salva.disabled = false; return; }
             var ins = await sb.from("libri").insert({ isbn: b.isbn || null, titolo: titolo.value.trim(), autori: autori.value.trim(), editore: b.editore || "", anno: b.anno || "", copertina: b.copertina || "", eta: eta.value || null, creato_da: S.session.user.id }).select("id").single();
             if (ins.error) throw ins.error;
-            id = ins.data.id;
+            id = ins.data.id; b.id = id; esiste = true; // se la rete cade dopo, riprovando si aggiunge solo la copia
           }
           if (foto) { try { await caricaCopertina(id, foto); } catch (e) { toast("Libro salvato, ma la copertina no: " + errMsg(e)); } }
           var c = await sb.rpc("aggiungi_copia", { l: id });
           if (c.error) throw c.error;
           oggi++; cont.textContent = "Oggi hai catalogato " + oggi + (oggi === 1 ? " libro" : " libri") + ".";
           catalogoCache = null;
-          clear(res); res.appendChild(h("p", { class: "msg ok" }, "✅ Salvato: " + (titolo.value || b.titolo) + " (copia n. " + c.data.numero + "). Inquadra il prossimo!"));
+          var fatto = "✅ Salvato: " + (titolo.value || b.titolo) + " (copia n. " + c.data.numero + "). Inquadra il prossimo!";
+          if (!scanCtl) { vai("scansiona", { modo: "cataloga" }); toast(fatto); return; } // la fotocamera era stata spenta per la foto: riparte
+          clear(res); res.appendChild(h("p", { class: "msg ok" }, fatto));
           cam.pause(false);
         } catch (e) { toast(errMsg(e)); salva.disabled = false; }
       });
@@ -645,12 +651,7 @@
       try {
         var l = await sb.from("libri").select("id,titolo").eq("isbn", isbn).maybeSingle();
         if (!l.data) throw new Error("Questo libro non è ancora in catalogo.");
-        var cp = await sb.from("copie").select("id,numero").eq("libro", l.data.id).eq("stato", "ok").order("numero");
-        var pr = await sb.from("prestiti").select("copia").is("restituito_il", null).in("copia", (cp.data || []).map(function (x) { return x.id; }));
-        var occ = (pr.data || []).map(function (x) { return x.copia; });
-        var libera = (cp.data || []).filter(function (x) { return occ.indexOf(x.id) < 0; })[0];
-        if (!libera) throw new Error("Tutte le copie di \"" + l.data.titolo + "\" risultano in prestito. Se l'hai in mano, prima fai la riconsegna.");
-        var r = await sb.rpc("presta", { copia_id: libera.id, bambino_id: bimbo.id });
+        var r = await sb.rpc("presta_libro", { libro_id: l.data.id, bambino_id: bimbo.id });
         if (r.error) throw r.error;
         catalogoCache = null;
         res.appendChild(h("p", { class: "msg ok" }, "✅ Prestito registrato: " + l.data.titolo + ". Da riportare entro il " + data(r.data.scadenza) + "."));

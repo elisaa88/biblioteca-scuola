@@ -308,3 +308,37 @@ grant execute on function public.elenco_utenti() to authenticated;
 
 revoke all on function public.catalogo() from public;
 grant execute on function public.catalogo() to anon, authenticated;
+
+-- prestito di un libro: il database sceglie da solo una copia libera (serve alle insegnanti, che non vedono i prestiti delle altre classi)
+create or replace function public.presta_libro(libro_id bigint, bambino_id bigint) returns public.prestiti
+language plpgsql security definer set search_path = public as $$
+declare cp bigint; p public.prestiti; cl bigint;
+begin
+  if not public.sono_staff() then raise exception 'Non hai i permessi'; end if;
+  select classe into cl from public.bambini where id = bambino_id;
+  if cl is null then raise exception 'Tessera non trovata'; end if;
+  if not public.mia_classe(cl) then raise exception 'Questa tessera non è di una tua classe'; end if;
+  perform pg_advisory_xact_lock(libro_id);
+  select c.id into cp from public.copie c
+   where c.libro = libro_id and c.stato = 'ok'
+     and not exists (select 1 from public.prestiti x where x.copia = c.id and x.restituito_il is null)
+   order by c.numero limit 1;
+  if cp is null then raise exception 'Tutte le copie di questo libro sono in prestito'; end if;
+  insert into public.prestiti (copia, bambino, insegnante, scadenza)
+  values (cp, bambino_id, auth.uid(), current_date + (select giorni_prestito from public.impostazioni where id = 1))
+  returning * into p;
+  return p;
+end $$;
+revoke all on function public.presta_libro(bigint, bigint) from anon, authenticated, public;
+grant execute on function public.presta_libro(bigint, bigint) to authenticated;
+
+-- foto delle copertine: le caricano solo bibliotecari e amministratori
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('copertine', 'copertine', true, 400000, array['image/jpeg'])
+on conflict (id) do nothing;
+drop policy if exists copertine_carica on storage.objects;
+create policy copertine_carica on storage.objects for insert to authenticated
+  with check (bucket_id = 'copertine' and public.posso_catalogare());
+drop policy if exists copertine_cancella on storage.objects;
+create policy copertine_cancella on storage.objects for delete to authenticated
+  using (bucket_id = 'copertine' and public.posso_catalogare());

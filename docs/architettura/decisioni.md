@@ -1,0 +1,95 @@
+# Registro delle decisioni – Biblioteca di scuola
+
+Autore: Donato (architetto) · 18 dicembre 2026
+Ogni decisione: cosa abbiamo scelto, perché, cosa abbiamo scartato, cosa tenere d'occhio.
+
+---
+
+## D1 · Supabase invece di Firebase
+- **Decisione:** database, accesso e file su Supabase (PostgreSQL), regione UE (Irlanda).
+- **Perché:** dati in Europa (GDPR, scuola con minori); database relazionale adatto a libri/copie/prestiti/classi;
+  regole di sicurezza scritte nel database (RLS) e controllabili; piano gratuito sufficiente; SQL standard,
+  quindi i dati si possono portare altrove.
+- **Alternative:** Firebase (Firestore) – regole meno adatte a dati con relazioni, server di base negli USA,
+  conteggi e collegamenti più scomodi; Google Fogli/Apps Script – niente vera sicurezza per ruoli; server nostro –
+  costi e manutenzione.
+- **Da tenere d'occhio:** pausa del progetto gratuito dopo 7 giorni senza uso; nessun backup scaricabile sul piano gratuito.
+
+## D2 · Nessun nome dei bambini nell'app
+- **Decisione:** il bambino è "animale della classe + numero" (es. Volpe 13). Il nome vero sta solo
+  sull'elenco cartaceo dell'insegnante.
+- **Perché:** minimizzazione dei dati (GDPR, art. 5 e 8): se il database venisse esposto non ci sarebbero
+  dati personali dei minori; niente consenso dei genitori da raccogliere per l'app; più semplice per la scuola.
+- **Alternative:** nome e cognome (rischio alto, serve informativa e base giuridica); iniziali (comunque
+  riconducibili in una classe); codice numerico puro (più difficile da ricordare per i bambini).
+- **Da tenere d'occhio:** lo storico dei prestiti resta collegato alla tessera → prevedere la cancellazione
+  periodica (vedi revisione, punto 12).
+
+## D3 · La tessera nasce al primo prestito
+- **Decisione:** non si caricano elenchi di classe; la tessera si crea quando il bambino prende il primo libro
+  (o con "Nuovo bambino"); numero progressivo nella classe.
+- **Perché:** nessun lavoro iniziale per le insegnanti; esistono solo tessere davvero usate; nessun elenco
+  da importare (che conterrebbe nomi).
+- **Alternative:** creare tutte le tessere a settembre (lavoro e tessere inutili); importare il registro (dati personali).
+- **Da tenere d'occhio:** doppio tocco crea due tessere (revisione, punto 14).
+
+## D4 · Codice della scuola per entrare
+- **Decisione:** chi si registra scrive il codice della scuola; se è giusto diventa subito "insegnante" attiva.
+  Il primo utente registrato è amministratore. L'amministratore può cambiare ruoli e disattivare.
+- **Perché:** le insegnanti entrano da sole senza aspettare l'amministratore; nessuna lista di email da gestire.
+- **Alternative:** approvazione manuale di ogni utente (più sicuro, più lavoro); solo account della scuola
+  (Google Workspace del dominio) – ottimo se la scuola lo ha, da valutare quando si accende Google.
+- **Da tenere d'occhio:** il codice attuale è corto e i tentativi non sono limitati (revisione, punto 10);
+  cambiarlo se circola fuori dalla scuola.
+
+## D5 · Chiave di Google Libri nel sito
+- **Decisione:** chiave API di Google Books scritta in `app.js`, limitata al sito `https://elisaa88.github.io/*`
+  e alla sola Books API; ricerca con `country=IT`; Open Library come riserva.
+- **Perché:** senza chiave la quota gratuita è condivisa con tutti e Google risponde spesso "troppe richieste";
+  una chiave in un sito statico è per forza visibile, quindi la si protegge con i limiti (sito + API).
+- **Alternative:** nascondere la chiave in una Edge Function di Supabase (più sicuro, più complesso, per ora
+  non serve); solo Open Library (meno libri italiani).
+- **Da tenere d'occhio:** quota giornaliera (~1000 richieste); se il sito cambia indirizzo va aggiornato il limite della chiave.
+
+## D6 · Foto delle copertine nello storage di Supabase
+- **Decisione:** foto scattata col telefono, rimpicciolita nel telefono (300×450 JPEG ≈ 40 KB) e salvata nel
+  bucket pubblico `copertine` (solo JPEG, max 400 KB). Caricare e cancellare: solo chi cataloga.
+  Se non c'è foto: copertina di Google Libri, poi Open Library dall'ISBN, poi segnaposto.
+- **Perché:** molti libri per bambini non hanno copertina online; il file piccolo sta comodamente nel piano
+  gratuito; bucket pubblico = le immagini si vedono anche nel catalogo dei bambini senza account.
+- **Alternative:** salvare l'immagine dentro il database (pesante); Google Drive (permessi complicati);
+  solo copertine online (molti buchi).
+- **Da tenere d'occhio:** le copertine online fanno arrivare a Google/Open Library l'IP dei dispositivi dei
+  bambini → in futuro copiare tutte le copertine nello storage (revisione, punto 13). Le copertine non devono
+  mai ritrarre bambini (sono foto di libri: indicarlo a chi cataloga).
+
+## D7 · Catalogo pubblico come funzione del database
+- **Decisione:** la vista `catalogo` è stata sostituita dalla funzione `public.catalogo()` (`security definer`),
+  eseguibile anche da chi non è entrato (`anon`). Restituisce solo i dati dei libri + numero di copie e di disponibili.
+- **Perché:** i bambini devono vedere se un libro "c'è" senza poter leggere tabelle di prestiti e tessere;
+  la funzione calcola i disponibili sui prestiti reali ma non li espone. Una vista normale avrebbe richiesto di
+  aprire le tabelle a tutti o avrebbe mostrato numeri sbagliati.
+- **Alternative:** vista con `security_invoker` (i bambini non vedrebbero i prestiti → disponibilità sbagliata);
+  colonna "disponibili" aggiornata da trigger (più parti da mantenere).
+- **Da tenere d'occhio:** il consulente di Supabase la segnala come "funzione eseguibile da anon": è voluto.
+  Non aggiungere mai alla funzione colonne su bambini, classi o prestiti.
+
+## D8 · Sito su GitHub Pages, repository pubblico
+- **Decisione:** il sito (`sito/`) è pubblicato con GitHub Actions su GitHub Pages, repository pubblico.
+- **Perché:** gratis, HTTPS incluso (necessario per la fotocamera), aggiornamento automatico a ogni modifica,
+  nessun server da gestire. Il codice pubblico non è un problema: non contiene segreti (chiave Supabase
+  pubblica, chiave Google limitata) e la sicurezza è nel database.
+- **Alternative:** Netlify/Vercel (equivalenti, un account in più); Supabase hosting (non adatto a siti statici
+  semplici); repository privato con Pages (richiede piano a pagamento).
+- **Da tenere d'occhio:** non mettere mai nel repository password, chiavi segrete (`service_role`) o elenchi
+  di classi; GitHub Pages non permette intestazioni di sicurezza → usare una Content-Security-Policy in `<meta>`.
+
+## D9 · Niente versione dentro Claude, app nel browser
+- **Decisione:** l'app vive solo nel browser del telefono (installabile in home), non come artefatto di Claude.
+- **Perché:** lo scanner usa la fotocamera, bloccata nell'app Claude.
+
+## D10 · Permessi decisi dal database, non dall'app
+- **Decisione:** ogni permesso (chi cataloga, chi presta a quali classi, chi gestisce utenti) è controllato
+  da regole RLS e da funzioni con controllo del ruolo; l'app nasconde solo i pulsanti.
+- **Perché:** l'app è un file pubblico che chiunque può modificare sul proprio telefono; solo il database è affidabile.
+  Un utente disattivato perde i permessi alla richiesta successiva, senza dover chiudere la sessione.
