@@ -50,12 +50,24 @@
       if (v == null || v === false) continue;
       if (k === "class") el.className = v;
       else if (k === "text") el.textContent = v;
+      else if (k === "onclick") el.addEventListener("click", unaVolta(el, v));
       else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
       else if (k === "style") el.setAttribute("style", v);
       else el.setAttribute(k, v === true ? "" : v);
     }
     for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
     return el;
+  }
+  function unaVolta(el, fn) {
+    return function (ev) {
+      if (el.getAttribute("aria-busy") === "true") return;
+      var r = fn.call(this, ev);
+      if (r && typeof r.then === "function") {
+        el.setAttribute("aria-busy", "true");
+        var fine = function () { el.removeAttribute("aria-busy"); };
+        r.then(fine, function (e) { fine(); toast(errMsg(e)); });
+      }
+    };
   }
   function add(el, c) {
     if (c == null || c === false) return;
@@ -81,9 +93,9 @@
     if (/classi_unica/.test(m)) return "Questa classe esiste già.";
     if (/Tutte le copie/.test(m)) return "Tutte le copie di questo libro risultano in prestito. Se l'hai in mano, prima fai la riconsegna.";
     if (/una_copia_un_prestito|già in prestito/.test(m)) return "Questa copia è appena stata prestata: riprova.";
-    if (/JWT expired|session/i.test(m)) return "La sessione è scaduta: entra di nuovo.";
+    if (/JWT expired|session/i.test(m)) { ricontrolla(); return "La sessione è scaduta: entra di nuovo."; }
     if (/libri_isbn_key|duplicate key/.test(m)) return "Questo libro è già in catalogo.";
-    if (/permission denied|row-level security|Non hai i permessi/i.test(m)) return "Non hai i permessi per farlo.";
+    if (/permission denied|row-level security|Non hai i permessi/i.test(m)) { ricontrolla(); return "Non hai i permessi per farlo."; }
     return m || "Qualcosa non è andato. Riprova.";
   }
   function animale(a) { return ANI[a] || { e: "🐾", n: a ? a.charAt(0).toUpperCase() + a.slice(1) : "?" }; }
@@ -95,12 +107,13 @@
   function breveClasse(c) { return c.ordine === "infanzia" ? "Inf. " + c.sezione : c.anno + c.sezione + (c.ordine === "secondaria" ? " media" : ""); }
   function codiceBimbo(b, c) { return animale(c && c.animale).n + " " + b.numero; }
   function colore(id) { var c = COLORI[Math.abs(Number(id) || 0) % COLORI.length]; return "background:linear-gradient(135deg," + c[0] + "," + c[1] + ")"; }
-  function copertina(b, cls) {
-    // 1) copertina salvata (Google Libri)  2) copertina di Open Library dall'ISBN  3) segnaposto piccolo
+  var NOSTRE = SUPABASE_URL + "/storage/v1/object/public/copertine/";
+  function copertina(b, cls, anteprima) {
+    // copertina dal nostro archivio; nell'anteprima di catalogazione (solo staff) anche da Google/Open Library
     var box = h("div", { class: "cover" + (cls ? " " + cls : "") });
     var fonti = [];
-    if (b.copertina && /^https:\/\//.test(b.copertina)) fonti.push(b.copertina);
-    if (b.isbn) fonti.push("https://covers.openlibrary.org/b/isbn/" + b.isbn + "-M.jpg?default=false");
+    if (b.copertina && (b.copertina.indexOf(NOSTRE) === 0 || (anteprima && /^https:\/\//.test(b.copertina)))) fonti.push(b.copertina);
+    if (anteprima && b.isbn) fonti.push("https://covers.openlibrary.org/b/isbn/" + b.isbn + "-M.jpg?default=false");
     function prova() {
       var u = fonti.shift();
       if (!u) { box.insertBefore(document.createTextNode("📕"), box.firstChild); return; }
@@ -129,6 +142,11 @@
   }
 
   /* ---------- ISBN ---------- */
+  function fetchT(url, ms) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 7000) : null;
+    return fetch(url, ctl ? { signal: ctl.signal } : {}).finally(function () { clearTimeout(t); });
+  }
   function soloCifre(s) { return String(s || "").replace(/[^0-9Xx]/g, "").toUpperCase(); }
   function isbn13da10(i) {
     var b = "978" + i.slice(0, 9), s = 0;
@@ -147,18 +165,18 @@
   async function cercaIsbn(isbn) {
     // 1) Google Libri  2) Open Library (scheda)  3) Open Library (ricerca)
     try {
-      var r = await fetch(gUrl("isbn:" + isbn, 1));
+      var r = await fetchT(gUrl("isbn:" + isbn, 1));
       if (r.ok) {
         var j = await r.json(), v = j.items && j.items[0] && j.items[0].volumeInfo;
         if (v && v.title) return daGoogle(v);
       }
     } catch (e) {}
     try {
-      var r2 = await fetch("https://openlibrary.org/api/books?bibkeys=ISBN:" + isbn + "&format=json&jscmd=data");
+      var r2 = await fetchT("https://openlibrary.org/api/books?bibkeys=ISBN:" + isbn + "&format=json&jscmd=data");
       if (r2.ok) { var d = (await r2.json())["ISBN:" + isbn]; if (d && d.title) return daOL(d); }
     } catch (e) {}
     try {
-      var r3 = await fetch("https://openlibrary.org/search.json?isbn=" + isbn + "&limit=1&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i,isbn");
+      var r3 = await fetchT("https://openlibrary.org/search.json?isbn=" + isbn + "&limit=1&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i,isbn");
       if (r3.ok) { var d3 = (await r3.json()).docs; if (d3 && d3[0] && d3[0].title) return daOL(d3[0]); }
     } catch (e) {}
     return null;
@@ -176,14 +194,14 @@
   }
   async function cercaTitolo(q) {
     try {
-      var r = await fetch(gUrl(q, 8) + "&printType=books");
+      var r = await fetchT(gUrl(q, 8) + "&printType=books");
       if (r.ok) {
         var g = ((await r.json()).items || []).map(function (it) { return daGoogle(it.volumeInfo || {}); }).filter(function (x) { return x.titolo; });
         if (g.length) return g;
       }
     } catch (e) {}
     try {
-      var r2 = await fetch("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&limit=8&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i,isbn");
+      var r2 = await fetchT("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&limit=8&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i,isbn");
       if (r2.ok) return ((await r2.json()).docs || []).map(daOL).filter(function (x) { return x.titolo; });
     } catch (e) {}
     return [];
@@ -219,10 +237,18 @@
     var up = await sb.storage.from("copertine").upload(path, blob, { contentType: "image/jpeg" });
     if (up.error) throw up.error;
     var url = sb.storage.from("copertine").getPublicUrl(path).data.publicUrl;
+    var prima = await sb.from("libri").select("copertina").eq("id", libroId).maybeSingle();
     var r = await sb.from("libri").update({ copertina: url }).eq("id", libroId);
     if (r.error) throw r.error;
+    var vecchia = prima.data && prima.data.copertina;
+    if (vecchia && vecchia.indexOf(NOSTRE) === 0) sb.storage.from("copertine").remove([vecchia.slice(NOSTRE.length)]).then(function () {}, function () {});
     catalogoCache = null;
     return url;
+  }
+  function copiaCopertina(id, url, isbn) {
+    // il server copia la copertina trovata online nel nostro archivio (così i telefoni non la chiedono a Google)
+    sb.functions.invoke("copia-copertina", { body: { libro_id: id, url: url && /^https:\/\//.test(url) && url.indexOf(NOSTRE) !== 0 ? url : null, isbn: isbn || null } })
+      .then(function () { catalogoCache = null; }, function () {});
   }
   async function fotografaCopertina(b, box) {
     var f = await scegliFoto(); if (!f) return;
@@ -258,6 +284,7 @@
           if (t === last && now - lastAt < 2500) return;
           last = t; lastAt = now; beep(); onCode(t);
         });
+        if (!video.isConnected) stopScan();
       } catch (e) {
         msg.textContent = /NotAllowed|Permission/i.test(String(e && e.name || e)) ? "Serve il permesso per la fotocamera: consentilo dalle impostazioni del browser e riprova." : "Non riesco ad aprire la fotocamera.";
       }
@@ -266,7 +293,7 @@
   }
 
   /* ---------- stato ---------- */
-  var sb = LIB.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  var sb = LIB.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "implicit", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   var S = { session: null, profilo: null, recupero: false, vista: "catalogo", classi: [], mie: [], filtroEta: "", cerca: "", opts: {} };
   function ruolo() { return S.profilo && S.profilo.attivo ? S.profilo.ruolo : null; }
   function staff() { return !!ruolo(); }
@@ -278,13 +305,16 @@
     S.profilo = null;
     if (!S.session) return;
     var r = await sb.from("profili").select("*").eq("id", S.session.user.id).maybeSingle();
+    if (r.error) throw r.error;
     S.profilo = r.data || null;
   }
   async function caricaClassi() {
     if (!staff()) { S.classi = []; S.mie = []; return; }
     var r = await sb.from("classi").select("*").eq("attiva", true).order("ordine").order("anno").order("sezione");
+    if (r.error) throw r.error;
     S.classi = r.data || [];
     var m = await sb.from("mie_classi").select("classe").eq("insegnante", S.session.user.id);
+    if (m.error) throw m.error;
     S.mie = (m.data || []).map(function (x) { return x.classe; });
   }
   function classe(id) { return S.classi.filter(function (c) { return c.id === id; })[0]; }
@@ -319,6 +349,9 @@
   function disegna() {
     disegnaTab();
     clear($app);
+    if (S.erroreRete && S.session) return $app.appendChild(h("div", { class: "stack auth" }, top("Ops!", "Niente collegamento", "📡"),
+      h("div", { class: "card stack" }, h("p", { class: "msg no" }, S.erroreRete),
+        h("button", { class: "btn w", type: "button", onclick: async function () { var r = await sb.auth.getSession(); await aggiornaSessione(r.data && r.data.session); disegna(); } }, "Riprova"))));
     if (S.recupero) return $app.appendChild(vistaNuovaPassword());
     if (S.vista === "accesso") return $app.appendChild(vistaAccesso());
     if (S.session && S.profilo && !S.profilo.attivo) return $app.appendChild(vistaCodice());
@@ -378,7 +411,8 @@
       });
       if (vis.length > 300) info.textContent += " (ne mostro 300: cerca per trovare gli altri)";
     }
-    input.addEventListener("input", function () { S.cerca = input.value; if (catalogoCache) mostra(catalogoCache); });
+    var attesa = null;
+    input.addEventListener("input", function () { S.cerca = input.value; clearTimeout(attesa); attesa = setTimeout(function () { if (catalogoCache) mostra(catalogoCache); }, 200); });
     (catalogoCache ? Promise.resolve(catalogoCache) : leggiCatalogo()).then(mostra, function (e) { info.textContent = errMsg(e); });
     if (catalogoCache) leggiCatalogo().then(function (l) { if (S.vista === "catalogo") mostra(l); }, function () {});
     return wrap;
@@ -524,7 +558,7 @@
       var salva = h("button", { class: "btn g", type: "button" }, esiste ? "Aggiungi la copia n. " + nCopia : "Salva ✓");
       var annulla = h("button", { class: "btn s", type: "button", onclick: function () { clear(res); cam.pause(false); } }, "Annulla");
       var foto = null;
-      var cov = copertina(b);
+      var cov = copertina(b, null, true);
       cov.style.cursor = "pointer"; cov.setAttribute("role", "button"); cov.setAttribute("aria-label", "Aggiungi foto della copertina");
       var fotoBtn = h("button", { class: "btn " + (b.copertina ? "s" : "p") + " w", type: "button" }, b.copertina ? "📸 Cambia foto della copertina" : "📸 Aggiungi foto della copertina");
       async function prendiFoto() {
@@ -548,15 +582,17 @@
       res.appendChild(card);
       salva.addEventListener("click", async function () {
         salva.disabled = true;
+        var esisteGia = esiste && !b.appenaCreato;
         try {
           var id = b.id;
           if (!esiste) {
             if (!titolo.value.trim()) { toast("Scrivi il titolo."); salva.disabled = false; return; }
-            var ins = await sb.from("libri").insert({ isbn: b.isbn || null, titolo: titolo.value.trim(), autori: autori.value.trim(), editore: b.editore || "", anno: b.anno || "", copertina: b.copertina || "", eta: eta.value || null, creato_da: S.session.user.id }).select("id").single();
+            var ins = await sb.from("libri").insert({ isbn: b.isbn || null, titolo: titolo.value.trim(), autori: autori.value.trim(), editore: b.editore || "", anno: b.anno || "", copertina: "", eta: eta.value || null }).select("id").single();
             if (ins.error) throw ins.error;
-            id = ins.data.id; b.id = id; esiste = true; // se la rete cade dopo, riprovando si aggiunge solo la copia
+            id = ins.data.id; b.id = id; esiste = true; b.appenaCreato = true; // se la rete cade dopo, riprovando si aggiunge solo la copia
           }
           if (foto) { try { await caricaCopertina(id, foto); } catch (e) { toast("Libro salvato, ma la copertina no: " + errMsg(e)); } }
+          else if (!esisteGia && (b.copertina || b.isbn)) copiaCopertina(id, b.copertina, b.isbn);
           var c = await sb.rpc("aggiungi_copia", { l: id });
           if (c.error) throw c.error;
           oggi++; cont.textContent = "Oggi hai catalogato " + oggi + (oggi === 1 ? " libro" : " libri") + ".";
@@ -596,6 +632,7 @@
     var cod = String(t || "").indexOf(QR_PREFIX) === 0 ? t.slice(QR_PREFIX.length) : null;
     if (!cod) return null;
     var r = await sb.from("bambini").select("*").eq("codice", cod).maybeSingle();
+    if (r.error) throw r.error;
     return r.data || null;
   }
   function sceltaBimbo(onScelto) {
@@ -866,7 +903,7 @@
       S.profilo.nome = nome.value.trim(); toast("Salvato!");
     });
     w.appendChild(me);
-    if (admin()) { w.appendChild(pannelloImpostazioni()); w.appendChild(pannelloUtenti()); }
+    if (admin()) { w.appendChild(pannelloImpostazioni()); w.appendChild(pannelloUtenti()); w.appendChild(pannelloPulizia()); }
     w.appendChild(h("div", { class: "card stack" }, h("h2", { class: "sec" }, "🔒 Privacy dei bambini"),
       h("p", { class: "small", style: "margin:0" }, "Nell'app i bambini non hanno nome: solo l'animale della classe e un numero. Tieni il tuo elenco \"codice = nome\" su carta o nel registro, mai qui.")));
     return w;
@@ -878,7 +915,7 @@
       if (r.error || !r.data) { box.lastChild.textContent = errMsg(r.error || "Impostazioni non trovate"); return; }
       box.lastChild.remove();
       var nomeS = h("input", { class: "i", value: r.data.nome_scuola, maxlength: "80" });
-      var cod = h("input", { class: "i", value: r.data.codice_scuola, maxlength: "12", style: "text-transform:uppercase;font-weight:800;letter-spacing:.1em" });
+      var cod = h("input", { class: "i", value: r.data.codice_scuola, maxlength: "16", style: "text-transform:uppercase;font-weight:800;letter-spacing:.1em" });
       var gg = h("input", { class: "i", type: "number", min: "1", max: "120", value: r.data.giorni_prestito });
       var adm = h("textarea", { class: "i", rows: "3", placeholder: "es. dirigente@istituto.edu.it", style: "resize:vertical" });
       adm.value = (r.data.email_amministratori || []).join("\n");
@@ -890,7 +927,7 @@
       f.addEventListener("submit", async function (ev) {
         ev.preventDefault();
         var c = cod.value.trim().toUpperCase();
-        if (!/^[A-Z0-9]{4,12}$/.test(c)) return toast("Il codice deve avere da 4 a 12 lettere o numeri.");
+        if (!/^[A-Z0-9]{8,16}$/.test(c)) return toast("Per sicurezza il codice deve avere da 8 a 16 lettere o numeri.");
         var u = await sb.from("impostazioni").update({ nome_scuola: nomeS.value.trim() || "La nostra scuola", codice_scuola: c, giorni_prestito: Number(gg.value) || 21,
           email_amministratori: adm.value.split(/[\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); }) }).eq("id", 1);
         toast(u.error ? errMsg(u.error) : "Salvato!");
@@ -898,6 +935,17 @@
       box.appendChild(f);
     })();
     return box;
+  }
+  function pannelloPulizia() {
+    return h("div", { class: "card stack" }, h("h2", { class: "sec" }, "🧹 Pulizia di fine anno"),
+      h("p", { class: "small muted", style: "margin:0" }, "Per la privacy cancella i prestiti già restituiti da più di 12 mesi e le tessere delle classi chiuse senza libri fuori. I libri restano."),
+      h("button", { class: "btn w", type: "button", onclick: async function () {
+        if (!confirm("Vuoi davvero fare la pulizia? Non si può annullare.")) return;
+        var r = await sb.rpc("pulizia_privacy");
+        if (r.error) throw r.error;
+        var d = r.data || {};
+        toast("Fatto: tolti " + (d.prestiti || 0) + " prestiti vecchi e " + (d.tessere || 0) + " tessere.");
+      } }, "Fai la pulizia"));
   }
   function pannelloUtenti() {
     var box = h("div", { class: "card stack" }, h("h2", { class: "sec" }, "👥 Utenti"), h("p", { class: "small muted", style: "margin:0" }, "Scegli chi può catalogare (Bibliotecaria/o) e chi gestisce tutto (Amministratore). Le nuove insegnanti entrano da sole con il codice della scuola."));
@@ -925,11 +973,19 @@
   /* ---------- avvio ---------- */
   async function aggiornaSessione(session) {
     S.session = session || null;
-    await caricaProfilo();
-    await caricaClassi();
+    try { await caricaProfilo(); await caricaClassi(); S.erroreRete = null; }
+    catch (e) { S.erroreRete = errMsg(e); }
+  }
+  // dopo "permessi negati" o "sessione scaduta" ricarico chi sono (es. utente disattivato o ruolo cambiato)
+  var ultimoControllo = 0;
+  function ricontrolla() {
+    if (Date.now() - ultimoControllo < 10000) return;
+    ultimoControllo = Date.now();
+    setTimeout(async function () { var r = await sb.auth.getSession(); await aggiornaSessione(r.data && r.data.session); disegna(); }, 1500);
   }
   sb.auth.onAuthStateChange(function (ev, session) {
     if (ev === "PASSWORD_RECOVERY") S.recupero = true;
+    if (ev === "SIGNED_IN" && /type=signup/.test(location.hash)) setTimeout(function () { toast("Email confermata! Benvenuta/o."); }, 600);
     if (ev === "SIGNED_IN" || ev === "SIGNED_OUT" || ev === "PASSWORD_RECOVERY" || ev === "USER_UPDATED") {
       setTimeout(async function () {
         await aggiornaSessione(session);
@@ -939,6 +995,12 @@
     }
   });
   (async function avvio() {
+    var errLink = /error_description=([^&]+)/.exec(location.hash + "&" + location.search);
+    if (errLink) {
+      var d = decodeURIComponent(errLink[1].replace(/\+/g, " "));
+      setTimeout(function () { toast(/expired|invalid/i.test(d) ? "Il link dell'email è scaduto o già usato: chiedine uno nuovo." : "Il link dell'email non funziona: " + d); }, 600);
+      history.replaceState(null, "", location.pathname);
+    }
     var hv = (location.hash || "").replace("#", "");
     if (VISTE.some(function (v) { return v[0] === hv; })) S.vista = hv;
     var r = await sb.auth.getSession();

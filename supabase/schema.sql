@@ -342,3 +342,75 @@ create policy copertine_carica on storage.objects for insert to authenticated
 drop policy if exists copertine_cancella on storage.objects;
 create policy copertine_cancella on storage.objects for delete to authenticated
   using (bucket_id = 'copertine' and public.posso_catalogare());
+
+-- ============================================================
+-- migliorie_donato (revisione di robustezza)
+-- ============================================================
+drop policy if exists cl_modifica on public.classi;
+create policy cl_modifica on public.classi for update using ((select public.posso_catalogare())) with check ((select public.posso_catalogare()));
+drop policy if exists cl_leggi on public.classi;
+create policy cl_leggi on public.classi for select using ((select public.sono_staff()));
+drop policy if exists cl_crea on public.classi;
+create policy cl_crea on public.classi for insert with check ((select public.sono_staff()));
+drop policy if exists imp_leggi on public.impostazioni;
+create policy imp_leggi on public.impostazioni for select using ((select public.sono_admin()));
+drop policy if exists imp_scrivi on public.impostazioni;
+create policy imp_scrivi on public.impostazioni for update using ((select public.sono_admin())) with check ((select public.sono_admin()));
+drop policy if exists prof_leggi on public.profili;
+create policy prof_leggi on public.profili for select using (id = (select auth.uid()) or (select public.sono_admin()));
+drop policy if exists prof_nome on public.profili;
+create policy prof_nome on public.profili for update using (id = (select auth.uid())) with check (id = (select auth.uid()));
+drop policy if exists mc_leggi on public.mie_classi;
+create policy mc_leggi on public.mie_classi for select using (insegnante = (select auth.uid()) or (select public.posso_catalogare()));
+drop policy if exists mc_aggiungi on public.mie_classi;
+create policy mc_aggiungi on public.mie_classi for insert with check (insegnante = (select auth.uid()) and (select public.sono_staff()));
+drop policy if exists mc_togli on public.mie_classi;
+create policy mc_togli on public.mie_classi for delete using (insegnante = (select auth.uid()) or (select public.sono_admin()));
+drop policy if exists bam_leggi on public.bambini;
+create policy bam_leggi on public.bambini for select using ((select public.sono_staff()) and public.mia_classe(classe));
+drop policy if exists lib_leggi on public.libri;
+create policy lib_leggi on public.libri for select using ((select public.sono_staff()));
+drop policy if exists lib_crea on public.libri;
+create policy lib_crea on public.libri for insert with check ((select public.posso_catalogare()));
+drop policy if exists lib_modifica on public.libri;
+create policy lib_modifica on public.libri for update using ((select public.posso_catalogare())) with check ((select public.posso_catalogare()));
+drop policy if exists lib_cancella on public.libri;
+create policy lib_cancella on public.libri for delete using ((select public.posso_catalogare()));
+drop policy if exists cop_leggi on public.copie;
+create policy cop_leggi on public.copie for select using ((select public.sono_staff()));
+drop policy if exists cop_modifica on public.copie;
+create policy cop_modifica on public.copie for update using ((select public.posso_catalogare())) with check ((select public.posso_catalogare()));
+drop policy if exists cop_cancella on public.copie;
+create policy cop_cancella on public.copie for delete using ((select public.posso_catalogare()));
+create index if not exists prestiti_bambino on public.prestiti (bambino);
+create index if not exists copie_libro on public.copie (libro);
+
+-- chi ha creato il libro lo scrive il database, non il telefono
+alter table public.libri alter column creato_da set default auth.uid();
+revoke insert on public.libri from authenticated;
+grant insert (isbn, titolo, autori, editore, anno, copertina, eta) on public.libri to authenticated;
+
+-- copertine: solo foto del nostro archivio (privacy dei bambini)
+update public.libri set copertina = '' where copertina <> '' and copertina not like 'https://dbmbudlxtdbmcjdjcsdz.supabase.co/storage/v1/object/public/copertine/%';
+alter table public.libri drop constraint if exists libri_copertina_nostra;
+alter table public.libri add constraint libri_copertina_nostra
+  check (copertina = '' or copertina like 'https://dbmbudlxtdbmcjdjcsdz.supabase.co/storage/v1/object/public/copertine/%');
+
+-- pulizia di fine anno (privacy)
+create or replace function public.pulizia_privacy() returns json
+language plpgsql security definer set search_path = public as $$
+declare np int; nb int;
+begin
+  if not public.sono_admin() then raise exception 'Solo un amministratore può farlo'; end if;
+  delete from public.prestiti where restituito_il is not null and restituito_il < now() - interval '12 months';
+  get diagnostics np = row_count;
+  delete from public.bambini b using public.classi c
+   where b.classe = c.id and not c.attiva
+     and not exists (select 1 from public.prestiti p where p.bambino = b.id and p.restituito_il is null);
+  get diagnostics nb = row_count;
+  return json_build_object('prestiti', np, 'tessere', nb);
+end $$;
+revoke all on function public.pulizia_privacy() from anon, authenticated, public;
+grant execute on function public.pulizia_privacy() to authenticated;
+
+alter default privileges in schema public revoke execute on functions from anon, public;
