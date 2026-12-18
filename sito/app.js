@@ -879,14 +879,19 @@
       var nomeS = h("input", { class: "i", value: r.data.nome_scuola, maxlength: "80" });
       var cod = h("input", { class: "i", value: r.data.codice_scuola, maxlength: "12", style: "text-transform:uppercase;font-weight:800;letter-spacing:.1em" });
       var gg = h("input", { class: "i", type: "number", min: "1", max: "120", value: r.data.giorni_prestito });
+      var adm = h("textarea", { class: "i", rows: "3", placeholder: "es. dirigente@istituto.edu.it", style: "resize:vertical" });
+      adm.value = (r.data.email_amministratori || []).join("\n");
       var f = h("form", { class: "stack" }, h("label", { class: "f" }, "Nome della scuola", nomeS),
         h("label", { class: "f" }, "Codice della scuola", cod, h("span", { class: "small muted" }, "Dallo solo alle insegnanti. Se lo cambi, quello vecchio non funziona più per le nuove registrazioni.")),
-        h("label", { class: "f" }, "Giorni di prestito", gg), h("button", { class: "btn", type: "submit" }, "Salva"));
+        h("label", { class: "f" }, "Giorni di prestito", gg),
+        h("label", { class: "f" }, "Email degli amministratori designati", adm, h("span", { class: "small muted" }, "Una per riga. Chi si registra con una di queste email diventa subito amministratore. Chi è già registrato lo promuovi da \"Utenti\" qui sotto.")),
+        h("button", { class: "btn", type: "submit" }, "Salva"));
       f.addEventListener("submit", async function (ev) {
         ev.preventDefault();
         var c = cod.value.trim().toUpperCase();
         if (!/^[A-Z0-9]{4,12}$/.test(c)) return toast("Il codice deve avere da 4 a 12 lettere o numeri.");
-        var u = await sb.from("impostazioni").update({ nome_scuola: nomeS.value.trim() || "La nostra scuola", codice_scuola: c, giorni_prestito: Number(gg.value) || 21 }).eq("id", 1);
+        var u = await sb.from("impostazioni").update({ nome_scuola: nomeS.value.trim() || "La nostra scuola", codice_scuola: c, giorni_prestito: Number(gg.value) || 21,
+          email_amministratori: adm.value.split(/[\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); }) }).eq("id", 1);
         toast(u.error ? errMsg(u.error) : "Salvato!");
       });
       box.appendChild(f);

@@ -41,19 +41,22 @@ language sql stable security definer set search_path = public as $$
   select coalesce(public.mio_ruolo() = 'amministratore', false)
 $$;
 
--- alla registrazione nasce il profilo: il primissimo utente è l'amministratore, gli altri
--- restano "non attivi" finché non scrivono il codice della scuola
+-- alla registrazione nasce il profilo: diventa amministratore solo chi ha un'email "designata"
+-- dalla scuola (impostazioni.email_amministratori); gli altri sono insegnanti, attivi se scrivono il codice della scuola
+alter table public.impostazioni add column if not exists email_amministratori text[] not null default '{}';
 create or replace function public.nuovo_profilo() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare primo boolean;
+declare designato boolean;
 begin
-  select not exists (select 1 from public.profili) into primo;
+  select lower(coalesce(new.email, '')) = any (select lower(x) from unnest(email_amministratori) x)
+    into designato from public.impostazioni where id = 1;
+  designato := coalesce(designato, false);
   insert into public.profili (id, email, nome, ruolo, attivo)
   values (
     new.id, new.email,
     left(coalesce(new.raw_user_meta_data ->> 'nome', new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''), 60),
-    case when primo then 'amministratore' else 'insegnante' end,
-    primo or (upper(coalesce(new.raw_user_meta_data ->> 'codice_scuola', '')) = (select codice_scuola from public.impostazioni where id = 1))
+    case when designato then 'amministratore' else 'insegnante' end,
+    designato or (upper(coalesce(new.raw_user_meta_data ->> 'codice_scuola', '')) = (select codice_scuola from public.impostazioni where id = 1))
   )
   on conflict (id) do nothing;
   return new;
@@ -282,7 +285,7 @@ create policy pre_leggi on public.prestiti for select using (
 -- ---------- permessi: chi può fare cosa (oltre alle regole qui sopra) ----------
 revoke all on all tables in schema public from anon, authenticated;
 revoke all on all functions in schema public from anon, authenticated, public;
-grant select, update (nome_scuola, codice_scuola, giorni_prestito) on public.impostazioni to authenticated;
+grant select, update (nome_scuola, codice_scuola, giorni_prestito, email_amministratori) on public.impostazioni to authenticated;
 grant select, update (nome) on public.profili to authenticated;
 grant select, insert (ordine, anno, sezione, animale), update (anno, sezione, attiva) on public.classi to authenticated;
 grant select, insert, delete on public.mie_classi to authenticated;
