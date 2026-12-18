@@ -93,12 +93,20 @@
   function codiceBimbo(b, c) { return animale(c && c.animale).n + " " + b.numero; }
   function colore(id) { var c = COLORI[Math.abs(Number(id) || 0) % COLORI.length]; return "background:linear-gradient(135deg," + c[0] + "," + c[1] + ")"; }
   function copertina(b, cls) {
-    var box = h("div", { class: "cover" + (cls ? " " + cls : ""), style: colore(b.id || b.titolo && b.titolo.length) });
-    if (b.copertina && /^https:\/\//.test(b.copertina)) {
-      var img = h("img", { src: b.copertina, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
-      img.addEventListener("error", function () { img.remove(); box.appendChild(document.createTextNode("📖")); });
+    // 1) copertina salvata (Google Libri)  2) copertina di Open Library dall'ISBN  3) segnaposto piccolo
+    var box = h("div", { class: "cover" + (cls ? " " + cls : "") });
+    var fonti = [];
+    if (b.copertina && /^https:\/\//.test(b.copertina)) fonti.push(b.copertina);
+    if (b.isbn) fonti.push("https://covers.openlibrary.org/b/isbn/" + b.isbn + "-M.jpg?default=false");
+    function prova() {
+      var u = fonti.shift();
+      if (!u) { box.insertBefore(document.createTextNode("📕"), box.firstChild); return; }
+      var img = h("img", { src: u, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+      img.addEventListener("load", function () { if (img.naturalWidth < 10) { img.remove(); prova(); } });
+      img.addEventListener("error", function () { img.remove(); prova(); });
       box.appendChild(img);
-    } else box.appendChild(document.createTextNode("📖"));
+    }
+    prova();
     return box;
   }
   function data(d) { try { return new Date(d).toLocaleDateString("it-IT", { day: "numeric", month: "long" }); } catch (e) { return d; } }
@@ -176,6 +184,50 @@
       if (r2.ok) return ((await r2.json()).docs || []).map(daOL).filter(function (x) { return x.titolo; });
     } catch (e) {}
     return [];
+  }
+
+  /* ---------- foto della copertina ---------- */
+  function scegliFoto() {
+    return new Promise(function (ok) {
+      var inp = h("input", { type: "file", accept: "image/*", capture: "environment", style: "display:none" });
+      inp.addEventListener("change", function () { ok(inp.files && inp.files[0] || null); inp.remove(); });
+      document.body.appendChild(inp); inp.click();
+    });
+  }
+  function rimpicciolisci(file) {
+    return new Promise(function (ok, ko) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var sc = Math.min(1, 450 / img.height, 300 / img.width);
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { b ? ok(b) : ko(new Error("Foto non valida")); }, "image/jpeg", 0.8);
+      };
+      img.onerror = function () { ko(new Error("Non riesco a leggere la foto")); };
+      img.src = url;
+    });
+  }
+  async function caricaCopertina(libroId, file) {
+    var blob = await rimpicciolisci(file);
+    var path = libroId + "-" + Date.now() + ".jpg";
+    var up = await sb.storage.from("copertine").upload(path, blob, { contentType: "image/jpeg" });
+    if (up.error) throw up.error;
+    var url = sb.storage.from("copertine").getPublicUrl(path).data.publicUrl;
+    var r = await sb.from("libri").update({ copertina: url }).eq("id", libroId);
+    if (r.error) throw r.error;
+    catalogoCache = null;
+    return url;
+  }
+  async function fotografaCopertina(b, box) {
+    var f = await scegliFoto(); if (!f) return;
+    try {
+      toast("Carico la copertina…");
+      var url = await caricaCopertina(b.id, f);
+      b.copertina = url; clear(box).appendChild(h("img", { src: url, alt: "" }));
+      toast("Copertina salvata!");
+    } catch (e) { toast(errMsg(e)); }
   }
 
   /* ---------- scanner (fotocamera) ---------- */
@@ -309,11 +361,16 @@
       });
       info.textContent = list.length ? vis.length + (vis.length === 1 ? " libro" : " libri") : "Il catalogo è ancora vuoto.";
       vis.slice(0, 300).forEach(function (b) {
-        var cov = copertina(b);
         var badge = b.disponibili > 0 ? h("span", { class: "badge ok" }, h("i", { class: "dot ok" }), "C'è") : h("span", { class: "badge no" }, h("i", { class: "dot no" }), b.copie ? "In prestito" : "Non disponibile");
-        cov.appendChild(badge);
-        grid.appendChild(h("article", { class: "book" }, cov, h("h3", null, b.titolo),
-          h("p", null, [b.autori, b.copie + (b.copie === 1 ? " copia" : " copie")].filter(Boolean).join(" · "))));
+        var cov = copertina(b);
+        if (cataloga()) {
+          cov.setAttribute("role", "button"); cov.setAttribute("tabindex", "0"); cov.style.cursor = "pointer";
+          cov.setAttribute("aria-label", "Fotografa la copertina di " + b.titolo);
+          if (!b.copertina) cov.appendChild(h("span", { class: "camtag", "aria-hidden": "true" }, "📸"));
+          cov.addEventListener("click", function () { fotografaCopertina(b, cov); });
+        }
+        grid.appendChild(h("article", { class: "book" }, cov, h("div", { class: "info" }, h("h3", null, b.titolo),
+          h("p", null, [b.autori, b.copie + (b.copie === 1 ? " copia" : " copie")].filter(Boolean).join(" · ")), badge)));
       });
       if (vis.length > 300) info.textContent += " (ne mostro 300: cerca per trovare gli altri)";
     }
@@ -472,6 +529,14 @@
         card.appendChild(h("label", { class: "f" }, "Autore", autori));
         card.appendChild(h("label", { class: "f" }, "Per quale età? (facoltativo)", eta));
       }
+      var foto = null;
+      var fotoBtn = h("button", { class: "btn s", type: "button", onclick: async function () {
+        var f = await scegliFoto(); if (!f) return;
+        foto = f; fotoBtn.textContent = "✅ Copertina pronta";
+        var anteprima = card.querySelector(".found .cover");
+        if (anteprima) clear(anteprima).appendChild(h("img", { src: URL.createObjectURL(f), alt: "" }));
+      } }, "📸 Fotografa la copertina");
+      card.appendChild(fotoBtn);
       card.appendChild(h("div", { class: "row" }, annulla, salva));
       res.appendChild(card);
       salva.addEventListener("click", async function () {
@@ -484,6 +549,7 @@
             if (ins.error) throw ins.error;
             id = ins.data.id;
           }
+          if (foto) { try { await caricaCopertina(id, foto); } catch (e) { toast("Libro salvato, ma la copertina no: " + errMsg(e)); } }
           var c = await sb.rpc("aggiungi_copia", { l: id });
           if (c.error) throw c.error;
           oggi++; cont.textContent = "Oggi hai catalogato " + oggi + (oggi === 1 ? " libro" : " libri") + ".";
