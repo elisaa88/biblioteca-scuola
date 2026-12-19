@@ -68,4 +68,8 @@ function unisci(nuove) {
   nuove.filter(p => p.esito !== "superata").forEach(p => console.log("FAIL " + p.id + " " + p.descrizione + "\n       → " + p.dettaglio));
   console.log("\nProve BDD: " + nuove.length + " · superate: " + ok + " · fallite: " + (nuove.length - ok));
   if (!SOLO) unisci(nuove);
-})().catch(e => { console.error(e); process.exitCode = 1; });
+})().catch(e => {
+  // se Cucumber non parte, la dashboard deve diventare rossa (non verde per finta)
+  console.error(e); process.exitCode = 1;
+  if (!SOLO) unisci([{ id: "BDD", descrizione: "Le prove Cucumber non sono partite", requisiti: [], esito: "fallita", dettaglio: String(e && e.message || e).slice(0, 700), ms: 0, tipo: "bdd" }]);
+});
