@@ -737,7 +737,7 @@
     }
     var sel = h("select", { class: "i", "aria-label": "Classe" }, h("option", { value: "" }, "Scegli la classe…"), vis.map(function (c) { return h("option", { value: c.id }, animale(c.animale).e + " " + nomeClasse(c)); }));
     var kids = h("div", { class: "kids" });
-    box.appendChild(h("label", { class: "f" }, "Oppure scegli dalla classe", sel)); box.appendChild(kids);
+    box.appendChild(h("label", { class: "f" }, "Scegli la classe del bambino", sel)); box.appendChild(kids);
     sel.addEventListener("change", async function () {
       clear(kids); var c = classe(Number(sel.value)); if (!c) return;
       var r = await sb.from("bambini").select("*").eq("classe", c.id).order("numero");
@@ -763,13 +763,19 @@
     if (!bimbo && !adulto) {
       if (S.opts.fatto) p.appendChild(h("p", { class: "msg ok" }, S.opts.fatto));
       p.appendChild(h("p", { class: "sec" }, "1 · Chi prende il libro?"));
-      p.appendChild(h("button", { class: "btn s w", type: "button", onclick: function () { vai("scansiona", { modo: "presta", adulto: true }); } }, "📚 Lo prendo io (insegnante)"));
-      p.appendChild(scanner("Inquadra il QR della tessera", async function (t) {
-        var b = await bimboDaCodice(t);
-        if (!b) return toast(isbnValido(t) ? "Prima la tessera del bambino, poi il libro." : "Tessera non trovata, o non è di una tua classe.");
-        vai("scansiona", { modo: "presta", bimbo: b });
-      }));
+      // prima la scelta senza scansione (classe → bambino), poi "Lo prendo io"; la tessera solo se serve
       p.appendChild(sceltaBimbo(function (b, nuovo) { vai("scansiona", { modo: "presta", bimbo: b, nuovo: nuovo }); }));
+      p.appendChild(h("button", { class: "btn s w", type: "button", onclick: function () { vai("scansiona", { modo: "presta", adulto: true }); } }, "📚 Lo prendo io (insegnante)"));
+      var posto = h("div");
+      var apri = h("button", { class: "link", type: "button", onclick: function () {
+        apri.remove();
+        posto.appendChild(scanner("Inquadra il QR della tessera", async function (t) {
+          var b = await bimboDaCodice(t);
+          if (!b) return toast(isbnValido(t) ? "Prima la tessera del bambino, poi il libro." : "Tessera non trovata, o non è di una tua classe.");
+          vai("scansiona", { modo: "presta", bimbo: b });
+        }));
+      } }, "🎫 Il bambino ha la tessera? Scansionala");
+      p.appendChild(apri); p.appendChild(posto);
       return p;
     }
     var c = adulto ? {} : (classe(bimbo.classe) || {});
