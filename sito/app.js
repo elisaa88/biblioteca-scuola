@@ -889,11 +889,11 @@
         var lib = x.copie && x.copie.libri || {};
         lista.appendChild(h("div", { class: "item" }, copertina(lib, "mini"),
           h("div", { class: "grow" }, h("b", null, lib.titolo || "?"), h("span", { class: "small muted", style: "display:block" }, chiHa(x)), statoPrestito(x)),
-          h("button", { class: "btn s", type: "button", "aria-label": "Riconsegnato: " + (lib.titolo || ""), onclick: async function () {
+          h("button", { class: "btn s ico", type: "button", title: "Riconsegna", "aria-label": "Riconsegna: " + (lib.titolo || ""), onclick: async function () {
             var q = await sb.rpc("restituisci", { copia_id: x.copia }); if (q.error) throw q.error;
             catalogoCache = null; clear(res); res.appendChild(h("p", { class: "msg ok" }, "✅ Riconsegnato: " + (lib.titolo || "libro") + "."));
             toast("Riconsegnato!"); window.scrollTo(0, 0); elenco();
-          } }, "↩️ Riconsegna")));
+          } }, "↩️")));
       });
     }
     async function elenco() {
