@@ -16,6 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Versione dei file (così i telefoni scaricano sempre l'ultima)
+        run: sed -i "s/__V__/${GITHUB_SHA::7}/g" sito/index.html
       - uses: actions/upload-pages-artifact@v3
         with: { path: sito }
       - id: d
