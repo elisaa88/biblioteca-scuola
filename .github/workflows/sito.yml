@@ -1,8 +1,11 @@
-name: Pubblica il sito
+name: Prove e pubblicazione del sito
+# A ogni modifica dell'app o delle prove:
+#   1) "prove": fa girare le prove automatiche di Elisa e crea la dashboard (sito/prove/)
+#   2) "pubblica": mette online il sito insieme alla dashboard, anche se qualche prova fallisce
 on:
   push:
     branches: [main]
-    paths: ["sito/**", ".github/workflows/sito.yml"]
+    paths: ["sito/**", "tester/**", ".github/workflows/sito.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,11 +13,45 @@ permissions:
   id-token: write
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
-  deploy:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      fallite: ${{ steps.esito.outputs.fallite }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Installa Playwright e Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Fai girare le prove
+        id: prove
+        continue-on-error: true
+        run: node tester/run-tests.js | tee tester/risultato.txt
+      - name: Crea la dashboard
+        id: esito
+        if: always()
+        run: |
+          if [ ! -f tester/risultati.json ]; then echo '{"data":"","totale":0,"superate":0,"fallite":1,"prove":[{"id":"AVVIO","descrizione":"Le prove non sono partite","requisiti":[],"esito":"fallita","dettaglio":"Guarda il registro su GitHub","ms":0}]}' > tester/risultati.json; fi
+          curl -fsSL https://elisaa88.github.io/biblioteca-scuola/prove/storia.json -o /tmp/storia.json || echo "[]" > /tmp/storia.json
+          node tester/dashboard.js tester/risultati.json /tmp/storia.json prove-out "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          cp tester/risultato.txt prove-out/ 2>/dev/null || true
+          echo "fallite=$(node -e 'console.log(require("./tester/risultati.json").fallite)')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: dashboard-prove, path: prove-out }
+  pubblica:
+    needs: prove
+    if: always()
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: dashboard-prove, path: sito/prove }
       - uses: actions/configure-pages@v5
       - name: Versione dei file (così i telefoni scaricano sempre l'ultima)
         run: sed -i "s/__V__/${GITHUB_SHA::7}/g" sito/index.html
@@ -22,3 +59,12 @@ jobs:
         with: { path: sito }
       - id: d
         uses: actions/deploy-pages@v4
+  semaforo:
+    # rosso su GitHub se qualche prova è fallita (il sito è comunque pubblicato)
+    needs: [prove, pubblica]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Prove fallite: ${{ needs.prove.outputs.fallite }}"
+          test "${{ needs.prove.outputs.fallite }}" = "0"

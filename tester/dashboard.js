@@ -1,0 +1,199 @@
+// Crea la dashboard delle prove automatiche (cartella di uscita: sito/prove).
+// Uso: node tester/dashboard.js <risultati.json> <storia-precedente.json|-> <cartella-uscita> [commit] [link-esecuzione]
+// Nessuna dipendenza: legge i risultati di run-tests.js e aggiunge questa esecuzione allo storico (ultime 60).
+const fs = require("fs");
+const path = require("path");
+
+const [risFile, storiaFile, outDir, commit = "", runUrl = ""] = process.argv.slice(2);
+const ris = JSON.parse(fs.readFileSync(risFile, "utf8"));
+let storia = [];
+try { if (storiaFile && storiaFile !== "-") storia = JSON.parse(fs.readFileSync(storiaFile, "utf8")); } catch (e) { storia = []; }
+if (!Array.isArray(storia)) storia = [];
+
+const durata = ris.prove.reduce((a, p) => a + (p.ms || 0), 0);
+const requisiti = new Set(), reqKo = new Set();
+ris.prove.forEach(p => (p.requisiti || []).forEach(r => { requisiti.add(r); if (p.esito !== "superata") reqKo.add(r); }));
+const voce = { data: ris.data, commit: commit.slice(0, 7), run: runUrl, totale: ris.totale, superate: ris.superate, fallite: ris.fallite, ms: durata };
+storia = storia.filter(s => s && s.data !== voce.data).concat([voce]).slice(-60);
+
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, "storia.json"), JSON.stringify(storia, null, 1));
+fs.writeFileSync(path.join(outDir, "risultati.json"), JSON.stringify(ris, null, 1));
+
+// distintivo (badge) come quelli di GitHub
+const okTutto = ris.fallite === 0;
+const testoBadge = ris.superate + "/" + ris.totale;
+fs.writeFileSync(path.join(outDir, "badge.svg"),
+  `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="20" role="img" aria-label="prove: ${testoBadge}"><rect width="58" height="20" rx="3" fill="#555"/><rect x="58" width="70" height="20" rx="3" fill="${okTutto ? "#0aac23" : "#dc3c3d"}"/><rect x="55" width="6" height="20" fill="${okTutto ? "#0aac23" : "#dc3c3d"}"/><g fill="#fff" font-family="Verdana,sans-serif" font-size="11"><text x="8" y="14">prove</text><text x="66" y="14">${okTutto ? "✓" : "✗"} ${testoBadge}</text></g></svg>`);
+
+// riassunto per la pagina dell'esecuzione su GitHub
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const righe = ris.prove.filter(p => p.esito !== "superata").map(p => `| ❌ ${p.id} | ${p.descrizione.replace(/\|/g, "/")} | ${(p.dettaglio || "").replace(/\|/g, "/").slice(0, 200)} |`);
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+    `## ${okTutto ? "✅" : "❌"} Prove: ${ris.superate} superate su ${ris.totale}\n\n` +
+    (righe.length ? "| Prova | Cosa controlla | Perché è fallita |\n|---|---|---|\n" + righe.join("\n") + "\n" : "Tutte le prove sono superate.\n") +
+    "\nDashboard: https://elisaa88.github.io/biblioteca-scuola/prove/\n");
+}
+
+const dati = JSON.stringify({ ris, storia, requisiti: requisiti.size, reqKo: reqKo.size, durata })
+  .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+
+const html = `<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prove automatiche · Biblioteca di scuola</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Fredoka;font-weight:600;src:url(../fonts/fredoka-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Fredoka;font-weight:700;src:url(../fonts/fredoka-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:400;src:url(../fonts/nunito-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:700;src:url(../fonts/nunito-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:800;src:url(../fonts/nunito-latin-800-normal.woff2) format("woff2")}
+:root{--ink:#1E1B3A;--muted:#5d5a78;--line:#E6E1F5;--bg:#F7F4FF;--card:#fff;--good:#0aac23;--bad:#dc3c3d;--violet:#6C47FF}
+*{box-sizing:border-box}
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:18px}
+h1,h2{font-family:Fredoka,Nunito,sans-serif;margin:0}
+h1{font-size:1.6rem}h2{font-size:1.15rem}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+a{color:var(--violet);font-weight:700}
+.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 6px 20px -12px rgba(30,27,58,.25)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 6px 20px -12px rgba(30,27,58,.25)}
+.tile .lab{font-weight:800;font-size:.85rem;color:var(--muted)}
+.tile .num{font-family:Fredoka,Nunito,sans-serif;font-size:2.1rem;font-weight:700;line-height:1.1;margin-top:4px}
+.tile .sub{font-size:.8rem;color:var(--muted)}
+.esito{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px}
+.esito.ok{background:#E3F6E6;color:#0b6b1c}.esito.ko{background:#FCE4E4;color:#9b1c1c}
+.bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--line);gap:2px;margin-top:10px}
+.bar i{display:block}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;font-weight:700;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.chart{position:relative;margin-top:10px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:8px 10px;font-size:.8rem;line-height:1.35;white-space:nowrap;transform:translate(-50%,-100%);display:none;z-index:2}
+.filtri{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;min-height:40px;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=search]{flex:1;min-width:180px;border:2px solid var(--line);border-radius:14px;padding:9px 12px;font:inherit}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-size:.78rem;color:var(--muted);font-weight:800;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.id{font-weight:800;white-space:nowrap}
+td.req{font-size:.78rem;color:var(--muted)}
+td.ms{white-space:nowrap;color:var(--muted);text-align:right}
+.det{display:block;margin-top:4px;color:#9b1c1c;font-size:.8rem;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+details summary{cursor:pointer;font-weight:800;color:var(--violet)}
+@media (max-width:640px){td.req,th.req,td.ms,th.ms{display:none}}
+</style></head>
+<body><main>
+<header style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  <div><div class="muted small" style="font-weight:800">📚 Biblioteca di scuola</div><h1>Prove automatiche</h1></div>
+  <div id="stato"></div>
+</header>
+<p class="muted small" id="quando" style="margin:-8px 0 0"></p>
+<section class="tiles" id="tiles" aria-label="Numeri principali"></section>
+<section class="card"><h2>Andamento delle ultime esecuzioni</h2>
+  <div class="legend" style="margin-top:8px"><span><i class="sw" style="background:var(--good)"></i>✅ Superate</span><span><i class="sw" style="background:var(--bad)"></i>❌ Fallite</span></div>
+  <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+  <details style="margin-top:10px"><summary>Vedi come tabella</summary><div class="scroll"><table id="tstoria"></table></div></details>
+</section>
+<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Tutte le prove</h2>
+  <div class="filtri" role="group" aria-label="Filtra le prove">
+    <button class="chip" data-f="" aria-pressed="true">Tutte</button>
+    <button class="chip" data-f="fallita" aria-pressed="false">❌ Fallite</button>
+    <button class="chip" data-f="superata" aria-pressed="false">✅ Superate</button>
+    <input type="search" id="cerca" placeholder="Cerca per numero, descrizione o requisito (es. AC-14)…" aria-label="Cerca tra le prove">
+  </div>
+  <p class="muted small" id="conteggio" style="margin:0"></p>
+  <div class="scroll"><table><thead><tr><th>Esito</th><th>Prova</th><th>Cosa controlla</th><th class="req">Requisiti</th><th class="ms">Durata</th></tr></thead><tbody id="righe"></tbody></table></div>
+</section>
+<p class="muted small">Le prove girano da sole su GitHub a ogni modifica dell'app, con un database finto: non toccano i dati veri.</p>
+</main>
+<script>
+var D = ${dati};
+var R = D.ris, S = D.storia;
+function el(t, a, c) { var e = document.createElement(t); for (var k in a || {}) e.setAttribute(k, a[k]); [].concat(c == null ? [] : c).forEach(function (x) { e.append(x && x.nodeType ? x : String(x)); }); return e; }
+function quando(d) { try { return new Date(d).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return d; } }
+function sec(ms) { return ms >= 60000 ? Math.round(ms / 60000) + " min" : (ms / 1000).toFixed(1).replace(".", ",") + " s"; }
+var tutte = R.fallite === 0;
+document.getElementById("stato").append(el("span", { class: "esito " + (tutte ? "ok" : "ko") }, tutte ? "✅ Tutte superate" : "❌ " + R.fallite + (R.fallite === 1 ? " prova fallita" : " prove fallite")));
+var ult = S[S.length - 1] || {};
+var q = document.getElementById("quando");
+q.append("Ultima esecuzione: " + quando(R.data) + (ult.commit ? " · versione " + ult.commit + " " : " "));
+if (ult.run) q.append(el("a", { href: ult.run }, "dettagli su GitHub"));
+var pct = R.totale ? Math.round(R.superate / R.totale * 100) : 0;
+var prima = S.length > 1 ? S[S.length - 2] : null;
+var tiles = [
+  ["Prove", R.totale, prima ? (R.totale - prima.totale >= 0 ? "+" : "") + (R.totale - prima.totale) + " rispetto alla volta prima" : "prima esecuzione"],
+  ["✅ Superate", R.superate, pct + "% del totale"],
+  ["❌ Fallite", R.fallite, R.fallite ? "da correggere" : "nessuna"],
+  ["Requisiti coperti", D.requisiti, D.reqKo ? D.reqKo + " con prove fallite" : "tutti con prove superate"],
+  ["Durata", sec(D.durata), "tempo di tutte le prove"]
+];
+var T = document.getElementById("tiles");
+tiles.forEach(function (t, i) {
+  var box = el("div", { class: "tile" }, [el("div", { class: "lab" }, t[0]), el("div", { class: "num" }, t[1]), el("div", { class: "sub" }, t[2])]);
+  if (i === 1) { var b = el("div", { class: "bar", role: "img", "aria-label": pct + "% superate" }); b.append(el("i", { style: "width:" + pct + "%;background:var(--good)" }), el("i", { style: "flex:1;background:" + (R.fallite ? "var(--bad)" : "var(--line)") })); box.append(b); }
+  T.append(box);
+});
+// grafico: barre impilate per esecuzione (superate in basso, fallite sopra), 2px di spazio
+(function () {
+  var box = document.getElementById("chart"), tip = document.getElementById("tip");
+  var W = Math.max(320, Math.round(box.clientWidth || 760)), dati = S.slice(W < 600 ? -12 : -30), H = W < 600 ? 200 : 220, L = 34, B = 26, top = 10;
+  var max = Math.max.apply(null, dati.map(function (s) { return s.totale; }).concat([1]));
+  var passo = max <= 10 ? 2 : max <= 50 ? 10 : 20; max = Math.ceil(max / passo) * passo;
+  var ns = "http://www.w3.org/2000/svg";
+  function s(t, a) { var e = document.createElementNS(ns, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  var svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Prove superate e fallite nelle ultime " + dati.length + " esecuzioni" });
+  var y = function (v) { return top + (H - top - B) * (1 - v / max); };
+  for (var v = 0; v <= max; v += passo) {
+    svg.append(s("line", { x1: L, x2: W, y1: y(v), y2: y(v), stroke: v ? "#EEEAF7" : "#C9C3DD", "stroke-width": 1 }));
+    var tx = s("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#5d5a78" }); tx.textContent = v; svg.append(tx);
+  }
+  var slot = (W - L) / Math.max(dati.length, 8), bw = Math.min(28, slot * 0.6);
+  dati.forEach(function (d, i) {
+    var cx = L + slot * i + slot / 2, x = cx - bw / 2;
+    var yOk = y(d.superate), yTot = y(d.totale), base = y(0);
+    var g = s("g", {});
+    if (d.superate) g.append(s("path", { d: barra(x, yOk, bw, base - yOk, d.fallite ? 0 : 4), fill: "#0aac23" }));
+    if (d.fallite) g.append(s("path", { d: barra(x, yTot, bw, Math.max(yOk - yTot - 2, 2), 4), fill: "#dc3c3d" }));
+    var hit = s("rect", { x: cx - slot / 2, y: top, width: slot, height: H - top - B, fill: "transparent", tabindex: 0, "aria-label": quando(d.data) + ": " + d.superate + " superate, " + d.fallite + " fallite" });
+    function mostra() { tip.style.display = "block"; tip.innerHTML = ""; tip.append(el("b", null, quando(d.data)), el("br"), "✅ " + d.superate + " superate", el("br"), "❌ " + d.fallite + " fallite" + (d.commit ? " · " + d.commit : "")); var r = box.getBoundingClientRect(), k = r.width / W; tip.style.left = Math.min(Math.max(cx * k, 70), r.width - 70) + "px"; tip.style.top = (yTot * k - 6) + "px"; }
+    hit.addEventListener("mouseenter", mostra); hit.addEventListener("focus", mostra);
+    hit.addEventListener("mouseleave", function () { tip.style.display = "none"; }); hit.addEventListener("blur", function () { tip.style.display = "none"; });
+    if (i === dati.length - 1 || i === 0) { var lb = s("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": 11, fill: "#5d5a78" }); lb.textContent = i === dati.length - 1 ? "ultima" : quando(d.data).split(",")[0]; svg.append(lb); }
+    g.append(hit); svg.append(g);
+  });
+  function barra(x, y0, w, h, r) { r = Math.min(r, h, w / 2); return "M" + x + "," + (y0 + h) + "V" + (y0 + r) + "Q" + x + "," + y0 + " " + (x + r) + "," + y0 + "H" + (x + w - r) + "Q" + (x + w) + "," + y0 + " " + (x + w) + "," + (y0 + r) + "V" + (y0 + h) + "Z"; }
+  box.insertBefore(svg, tip);
+  var ts = document.getElementById("tstoria");
+  ts.append(el("tr", null, ["Quando", "Versione", "Superate", "Fallite", "Totale"].map(function (h) { return el("th", null, h); })));
+  S.slice().reverse().forEach(function (d) { ts.append(el("tr", null, [quando(d.data), d.commit || "-", d.superate, d.fallite, d.totale].map(function (v) { return el("td", null, v); }))); });
+})();
+// tabella delle prove con filtri
+var filtro = "", cerca = document.getElementById("cerca"), righe = document.getElementById("righe"), cont = document.getElementById("conteggio");
+function disegna() {
+  var t = cerca.value.trim().toLowerCase();
+  var vis = R.prove.filter(function (p) {
+    if (filtro && p.esito !== filtro) return false;
+    return !t || (p.id + " " + p.descrizione + " " + (p.requisiti || []).join(" ")).toLowerCase().indexOf(t) >= 0;
+  });
+  vis.sort(function (a, b) { return (a.esito === "superata") - (b.esito === "superata"); });
+  righe.innerHTML = "";
+  vis.forEach(function (p) {
+    var ok = p.esito === "superata";
+    var desc = el("td", null, p.descrizione);
+    if (!ok && p.dettaglio) desc.append(el("span", { class: "det" }, "→ " + p.dettaglio));
+    righe.append(el("tr", null, [el("td", null, el("span", { class: "esito " + (ok ? "ok" : "ko") }, ok ? "✅ OK" : "❌ No")), el("td", { class: "id" }, p.id), desc, el("td", { class: "req" }, (p.requisiti || []).join(", ")), el("td", { class: "ms" }, sec(p.ms || 0))]));
+  });
+  cont.textContent = vis.length + (vis.length === 1 ? " prova" : " prove");
+}
+document.querySelectorAll(".chip").forEach(function (b) { b.addEventListener("click", function () { filtro = b.dataset.f; document.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === b ? "true" : "false"); }); disegna(); }); });
+cerca.addEventListener("input", disegna);
+if (R.fallite) document.querySelector('.chip[data-f="fallita"]').click(); else disegna();
+</script></body></html>`;
+fs.writeFileSync(path.join(outDir, "index.html"), html);
+console.log("Dashboard creata in " + outDir + " · " + ris.superate + "/" + ris.totale + " superate");
+process.exitCode = 0;
