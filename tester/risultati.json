@@ -1,7 +1,7 @@
 {
-  "data": "2026-12-19T13:07:31.822Z",
-  "totale": 104,
-  "superate": 104,
+  "data": "2026-12-19T22:23:34.673Z",
+  "totale": 124,
+  "superate": 124,
   "fallite": 0,
   "prove": [
     {
@@ -14,7 +14,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 225
+      "ms": 237
     },
     {
       "id": "B02",
@@ -24,7 +24,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 1408
+      "ms": 1425
     },
     {
       "id": "B03",
@@ -34,7 +34,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 389
+      "ms": 405
     },
     {
       "id": "B04",
@@ -44,7 +44,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 165
+      "ms": 176
     },
     {
       "id": "B05",
@@ -55,7 +55,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 662
+      "ms": 652
     },
     {
       "id": "B06",
@@ -65,7 +65,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 279
+      "ms": 283
     },
     {
       "id": "B07",
@@ -75,7 +75,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 262
+      "ms": 274
     },
     {
       "id": "B08",
@@ -85,7 +85,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 267
+      "ms": 281
     },
     {
       "id": "B09",
@@ -96,7 +96,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 305
+      "ms": 327
     },
     {
       "id": "B10",
@@ -108,7 +108,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 799
+      "ms": 810
     },
     {
       "id": "B11",
@@ -118,7 +118,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 310
+      "ms": 316
     },
     {
       "id": "B12",
@@ -128,7 +128,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 608
+      "ms": 629
     },
     {
       "id": "B13",
@@ -139,7 +139,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 297
+      "ms": 316
     },
     {
       "id": "B14",
@@ -149,7 +149,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 185
+      "ms": 192
     },
     {
       "id": "B15",
@@ -160,7 +160,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 561
+      "ms": 508
     },
     {
       "id": "B16",
@@ -174,7 +174,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 387
+      "ms": 392
     },
     {
       "id": "B17",
@@ -185,7 +185,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 393
+      "ms": 398
     },
     {
       "id": "B18",
@@ -195,7 +195,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 245
+      "ms": 299
     },
     {
       "id": "B19",
@@ -206,7 +206,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 239
+      "ms": 252
     },
     {
       "id": "B20",
@@ -216,7 +216,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 314
+      "ms": 311
     },
     {
       "id": "B21",
@@ -227,7 +227,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 318
+      "ms": 319
     },
     {
       "id": "B22",
@@ -239,7 +239,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 524
+      "ms": 537
     },
     {
       "id": "B23",
@@ -249,7 +249,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 392
+      "ms": 415
     },
     {
       "id": "B24",
@@ -259,7 +259,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 404
+      "ms": 384
     },
     {
       "id": "B25",
@@ -269,7 +269,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 397
+      "ms": 399
     },
     {
       "id": "B26",
@@ -280,7 +280,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 1252
+      "ms": 1260
     },
     {
       "id": "B27",
@@ -291,7 +291,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 551
+      "ms": 540
     },
     {
       "id": "B28",
@@ -301,7 +301,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 426
+      "ms": 443
     },
     {
       "id": "B29",
@@ -311,7 +311,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 434
+      "ms": 466
     },
     {
       "id": "B30",
@@ -321,7 +321,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 290
+      "ms": 296
     },
     {
       "id": "B31",
@@ -332,17 +332,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 311
-    },
-    {
-      "id": "B32",
-      "descrizione": "Insegnante: in Scansiona niente 'Cataloga', parte da Prestito",
-      "requisiti": [
-        "AC-10.2"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 209
+      "ms": 308
     },
     {
       "id": "B33",
@@ -355,7 +345,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 387
+      "ms": 392
     },
     {
       "id": "B34",
@@ -365,7 +355,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 4335
+      "ms": 4373
     },
     {
       "id": "B35",
@@ -376,7 +366,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 320
+      "ms": 339
     },
     {
       "id": "B36",
@@ -387,7 +377,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 280
+      "ms": 281
     },
     {
       "id": "B37",
@@ -398,7 +388,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 339
+      "ms": 390
     },
     {
       "id": "B38",
@@ -409,116 +399,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 862
-    },
-    {
-      "id": "B39",
-      "descrizione": "Prestito dall'elenco della classe: scadenza mostrata (oggi + 21 giorni), 'Libri di…'",
-      "requisiti": [
-        "AC-14.1",
-        "AC-14.2",
-        "AC-14.6",
-        "AC-10.3"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 459
-    },
-    {
-      "id": "B40",
-      "descrizione": "Prestito: 'Nuovo bambino' dall'elenco con promemoria per il registro",
-      "requisiti": [
-        "AC-13.2",
-        "AC-13.3"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 241
-    },
-    {
-      "id": "B41",
-      "descrizione": "Prestito con il QR della tessera: il database sceglie la prima copia libera",
-      "requisiti": [
-        "AC-14.1",
-        "AC-14.2"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 275
-    },
-    {
-      "id": "B42",
-      "descrizione": "Prestito: tessera di un'altra classe (insegnante) rifiutata",
-      "requisiti": [
-        "AC-10.3"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 220
-    },
-    {
-      "id": "B43",
-      "descrizione": "Prestito: libro prima della tessera / libro non catalogato (e nessun libro senza codice) / codice non valido",
-      "requisiti": [
-        "AC-14.3",
-        "AC-14.5"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 1599
-    },
-    {
-      "id": "B44",
-      "descrizione": "Prestito: tutte le copie fuori → messaggio; copia persa non prestata",
-      "requisiti": [
-        "AC-14.3",
-        "AC-14.4"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 1705
-    },
-    {
-      "id": "B45",
-      "descrizione": "Prestito (insegnante): unica copia in prestito a un'altra classe → messaggio chiaro",
-      "requisiti": [
-        "AC-14.4",
-        "AC-18.5"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 268
-    },
-    {
-      "id": "B51",
-      "descrizione": "Prestiti in corso (bibliotecario): tutti, ordinati per scadenza, ritardi in evidenza",
-      "requisiti": [
-        "AC-15.3",
-        "AC-15.4"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 223
-    },
-    {
-      "id": "B52",
-      "descrizione": "Prestito scaduto ieri: alle 10 di mattina deve risultare 'In ritardo di 1 giorno'",
-      "requisiti": [
-        "AC-15.4"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 212
-    },
-    {
-      "id": "B54",
-      "descrizione": "Prestiti: con un solo libro la frase è al singolare ('1 libro in prestito')",
-      "requisiti": [
-        "AC-18.5"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 210
+      "ms": 923
     },
     {
       "id": "B55",
@@ -530,7 +411,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 408
+      "ms": 452
     },
     {
       "id": "B56",
@@ -540,7 +421,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 592
+      "ms": 646
     },
     {
       "id": "B57",
@@ -551,7 +432,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 586
+      "ms": 669
     },
     {
       "id": "B58",
@@ -562,7 +443,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 516
+      "ms": 535
     },
     {
       "id": "B59",
@@ -573,7 +454,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 335
+      "ms": 349
     },
     {
       "id": "B60",
@@ -586,7 +467,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 476
+      "ms": 526
     },
     {
       "id": "B61",
@@ -596,17 +477,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 779
-    },
-    {
-      "id": "B62",
-      "descrizione": "Nuovi messaggi: copia appena prestata da altri / sessione scaduta",
-      "requisiti": [
-        "AC-18.5"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 500
+      "ms": 881
     },
     {
       "id": "B63",
@@ -616,7 +487,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 1192
+      "ms": 1287
     },
     {
       "id": "B64",
@@ -626,7 +497,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 348
+      "ms": 406
     },
     {
       "id": "B65",
@@ -636,7 +507,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 149
+      "ms": 184
     },
     {
       "id": "B66",
@@ -647,7 +518,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 158
+      "ms": 177
     },
     {
       "id": "B67",
@@ -658,7 +529,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 143
+      "ms": 154
     },
     {
       "id": "B68",
@@ -668,7 +539,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 632
+      "ms": 668
     },
     {
       "id": "B69",
@@ -678,7 +549,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 128
+      "ms": 138
     },
     {
       "id": "B70",
@@ -690,7 +561,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "B72",
@@ -700,7 +571,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 379
+      "ms": 364
     },
     {
       "id": "B73",
@@ -711,7 +582,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 711
+      "ms": 704
     },
     {
       "id": "B74",
@@ -721,7 +592,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 495
+      "ms": 535
     },
     {
       "id": "B75",
@@ -731,7 +602,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 844
+      "ms": 874
     },
     {
       "id": "B76",
@@ -742,7 +613,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 7532
+      "ms": 7572
     },
     {
       "id": "B77",
@@ -754,7 +625,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 919
+      "ms": 977
     },
     {
       "id": "B78",
@@ -766,7 +637,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 860
+      "ms": 865
     },
     {
       "id": "B79",
@@ -779,7 +650,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 877
+      "ms": 890
     },
     {
       "id": "B80",
@@ -790,7 +661,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 577
+      "ms": 578
     },
     {
       "id": "B81",
@@ -802,7 +673,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 4734
+      "ms": 4749
     },
     {
       "id": "B82",
@@ -813,7 +684,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 1181
+      "ms": 1167
     },
     {
       "id": "B83",
@@ -824,7 +695,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 4782
+      "ms": 4762
     },
     {
       "id": "B84",
@@ -835,62 +706,17 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 500
+      "ms": 501
     },
     {
-      "id": "B85",
-      "descrizione": "Prestito senza codice a barre: '📕 Cercalo per titolo' elenca tutti i libri con filtro; toccandone uno si fa il prestito; 'Non è nessuno di questi' riaccende la fotocamera",
-      "requisiti": [
-        "AC-14.7"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 621
-    },
-    {
-      "id": "B86",
-      "descrizione": "ISBN sconosciuto nel prestito: elenco dei soli libri senza codice; toccandone uno il codice viene collegato e si fa il prestito; la volta dopo è riconosciuto subito (prestito e riconsegna)",
-      "requisiti": [
-        "AC-14.8",
-        "AC-14.3"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 503
-    },
-    {
-      "id": "B87",
-      "descrizione": "collega_isbn: codice già usato da un altro libro o libro che ha già un codice → messaggi chiari, nessun prestito; nel database solo staff, solo ISBN-13",
+      "id": "B102",
+      "descrizione": "collega_isbn nel database: solo staff, solo ISBN-13, messaggi per codice già usato / libro con codice, permessi",
       "requisiti": [
         "AC-14.9"
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 670
-    },
-    {
-      "id": "B88",
-      "descrizione": "'📚 Lo prendo io': prestito a nome dell'insegnante (presta_a_me), poi si vede in Prestiti, nella scheda del libro, in 'I tuoi libri' e si riconsegna",
-      "requisiti": [
-        "AC-14.1",
-        "AC-14.2",
-        "AC-15.1",
-        "AC-15.3"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 765
-    },
-    {
-      "id": "B90",
-      "descrizione": "Prestito, passo 1: prima la classe del bambino, poi 'Lo prendo io', poi il link della tessera; la fotocamera si accende solo toccando il link",
-      "requisiti": [
-        "AC-14.1",
-        "AC-18.5"
-      ],
-      "esito": "superata",
-      "dettaglio": "",
-      "ms": 754
+      "ms": 0
     },
     {
       "id": "B92",
@@ -900,7 +726,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 638
+      "ms": 620
     },
     {
       "id": "B93",
@@ -910,7 +736,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 148
+      "ms": 147
     },
     {
       "id": "B94",
@@ -921,7 +747,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 547
+      "ms": 540
     },
     {
       "id": "B71",
@@ -934,6 +760,743 @@
       "ms": 0
     },
     {
+      "id": "B32",
+      "descrizione": "L'insegnante non può catalogare e parte dal prestito",
+      "requisiti": [
+        "AC-10.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 253,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "When apre la pagina \"Scansiona\"",
+        "Then le modalità sono \"🤝 Prestito\" e \"↩️ Riconsegna\"",
+        "And vede \"1 · Chi prende il libro?\""
+      ]
+    },
+    {
+      "id": "B90",
+      "descrizione": "Il passo 1 propone prima la classe, poi \"Lo prendo io\", poi la tessera",
+      "requisiti": [
+        "AC-14.1",
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 748,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "When apre la pagina \"Scansiona\"",
+        "Then dall'alto in basso si vedono, in quest'ordine:",
+        "And la fotocamera è spenta"
+      ]
+    },
+    {
+      "id": "B103",
+      "descrizione": "La fotocamera per la tessera si accende solo toccando il link",
+      "requisiti": [
+        "AC-14.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 484,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "When tocca il pulsante \"🎫 Il bambino ha la tessera? Scansionala\"",
+        "Then la fotocamera è accesa",
+        "And non vede \"🎫 Il bambino ha la tessera? Scansionala\""
+      ]
+    },
+    {
+      "id": "B39",
+      "descrizione": "Nel nuovo prestito l'insegnante sceglie solo tra le sue classi",
+      "requisiti": [
+        "AC-10.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 251,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Prestiti\"",
+        "When tocca il pulsante \"🤝 Nuovo prestito\"",
+        "Then nell'elenco delle classi c'è solo \"Primaria · Classe 4ª · Sezione A\""
+      ]
+    },
+    {
+      "id": "B104",
+      "descrizione": "Scegliendo il bambino dall'elenco della classe si vedono i suoi libri",
+      "requisiti": [
+        "AC-14.1",
+        "AC-14.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 300,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "When sceglie il bambino \"Volpe 2 · 4A\"",
+        "Then vede \"2 · Scansiona il libro\"",
+        "And la tessera mostra \"Volpe 2\"",
+        "And vede \"Nessun libro in prestito.\""
+      ]
+    },
+    {
+      "id": "B40",
+      "descrizione": "Un bambino nuovo riceve il numero dopo l'ultimo, con il promemoria per l'elenco",
+      "requisiti": [
+        "AC-13.2",
+        "AC-13.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 314,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto la classe \"4A\"",
+        "When tocca il bambino \"Nuovo bambino\"",
+        "Then vede \"✍️ Scrivi sul tuo elenco: Volpe 3 = nome del bambino.\"",
+        "And la tessera mostra \"Volpe 3\""
+      ]
+    },
+    {
+      "id": "B41",
+      "descrizione": "Inquadrando la tessera si apre il bambino con i suoi libri",
+      "requisiti": [
+        "AC-14.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 324,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "When inquadra la tessera di \"Volpe 1 · 4A\"",
+        "Then la tessera mostra \"Volpe 1\"",
+        "And vede \"Libri di Volpe 1\"",
+        "And nell'elenco c'è \"Pinocchio\""
+      ]
+    },
+    {
+      "id": "B42",
+      "descrizione": "La tessera di una classe che non è sua viene rifiutata",
+      "requisiti": [
+        "AC-10.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 282,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "When inquadra la tessera di \"Gufo 1 · 2B\"",
+        "Then compare l'avviso \"Tessera non trovata, o non è di una tua classe.\""
+      ]
+    },
+    {
+      "id": "B105",
+      "descrizione": "Il prestito si registra con la scadenza e si torna al passo 1",
+      "requisiti": [
+        "AC-14.1",
+        "AC-14.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 364,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto il bambino \"Volpe 2 · 4A\"",
+        "When scansiona il codice a barre di \"Diario di una schiappa\"",
+        "Then vede '✅ Prestito registrato: \"Diario di una schiappa\" a 🦊 Volpe 2. Da riportare entro il [oggi + 21 giorni].'",
+        "And compare l'avviso \"Prestito registrato!\"",
+        "And vede \"1 · Chi prende il libro?\"",
+        "And il libro \"Diario di una schiappa\" risulta in prestito a \"Volpe 2 · 4A\" con scadenza tra 21 giorni"
+      ]
+    },
+    {
+      "id": "B106",
+      "descrizione": "Nei libri del bambino si vede entro quando riportarli",
+      "requisiti": [
+        "AC-14.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 310,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Diario di una schiappa\" è stato prestato a \"Volpe 2 · 4A\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "When sceglie il bambino \"Volpe 2 · 4A\"",
+        "Then la riga di \"Diario di una schiappa\" mostra \"Da riportare entro il [oggi + 14 giorni]\""
+      ]
+    },
+    {
+      "id": "B107",
+      "descrizione": "Con la tessera il database presta la prima copia libera",
+      "requisiti": [
+        "AC-14.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 333,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona il codice a barre di \"Pinocchio\"",
+        "Then vede '✅ Prestito registrato: \"Pinocchio\" a 🦊 Volpe 1.'",
+        "And \"Volpe 1 · 4A\" ha in prestito 2 copie di \"Pinocchio\"",
+        "And l'app ha usato la funzione \"presta_libro\" del database"
+      ]
+    },
+    {
+      "id": "B43",
+      "descrizione": "Il libro prima della tessera viene rifiutato",
+      "requisiti": [
+        "AC-14.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 259,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha acceso la fotocamera per la tessera",
+        "When scansiona il codice a barre di \"Diario di una schiappa\"",
+        "Then compare l'avviso \"Prima la tessera del bambino, poi il libro.\""
+      ]
+    },
+    {
+      "id": "B108",
+      "descrizione": "Un libro non catalogato fa chiamare la bibliotecaria",
+      "requisiti": [
+        "AC-14.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 522,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given tutti i libri del catalogo hanno il codice a barre",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona un codice a barre che non è in catalogo",
+        "Then vede \"Questo libro non è ancora in catalogo: chiedi a una bibliotecaria di catalogarlo.\"",
+        "And non vede \"Non trovo questo codice\""
+      ]
+    },
+    {
+      "id": "B109",
+      "descrizione": "Un codice che non è di un libro viene rifiutato",
+      "requisiti": [
+        "AC-14.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 278,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona il codice \"12345\"",
+        "Then compare l'avviso \"Questo non è il codice di un libro.\""
+      ]
+    },
+    {
+      "id": "B44",
+      "descrizione": "Se tutte le copie sono fuori il prestito non si fa",
+      "requisiti": [
+        "AC-14.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 369,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And \"Il Gruffalò\" è in prestito solo a \"Gufo 1 · 2B\"",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto la modalità \"Prestito\"",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona il codice a barre di \"Il Gruffalò\"",
+        "Then vede \"Tutte le copie di questo libro risultano in prestito.\""
+      ]
+    },
+    {
+      "id": "B110",
+      "descrizione": "Una copia persa non viene mai prestata",
+      "requisiti": [
+        "AC-14.3",
+        "AC-14.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 385,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Diario di una schiappa\" è stato prestato a \"Volpe 2 · 4A\"",
+        "And l'utente \"bibliotecario\" è entrato nell'app",
+        "And la copia 2 di \"Diario di una schiappa\" è segnata come persa",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto la modalità \"Prestito\"",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona il codice a barre di \"Diario di una schiappa\"",
+        "Then vede \"Tutte le copie di questo libro risultano in prestito.\"",
+        "And la copia 2 di \"Diario di una schiappa\" non è in prestito"
+      ]
+    },
+    {
+      "id": "B45",
+      "descrizione": "L'insegnante capisce che l'unica copia è in prestito a un'altra classe",
+      "requisiti": [
+        "AC-14.4",
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 374,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And \"Il Gruffalò\" è in prestito solo a \"Gufo 1 · 2B\"",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona il codice a barre di \"Il Gruffalò\"",
+        "Then vede \"Tutte le copie di questo libro risultano in prestito.\""
+      ]
+    },
+    {
+      "id": "B62",
+      "descrizione": "Gli errori del database si spiegano in parole semplici (\"duplicate key value violates unique constraint \"una_copia_un_prestito\"\")",
+      "requisiti": [
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 322,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given il database risponde al prestito con l'errore 'duplicate key value violates unique constraint \"una_copia_un_prestito\"'",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona il codice a barre di \"Diario di una schiappa\"",
+        "Then vede \"Questa copia è appena stata prestata: riprova.\""
+      ]
+    },
+    {
+      "id": "B62",
+      "descrizione": "Gli errori del database si spiegano in parole semplici (\"JWT expired\")",
+      "requisiti": [
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 332,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given il database risponde al prestito con l'errore 'JWT expired'",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona il codice a barre di \"Diario di una schiappa\"",
+        "Then vede \"La sessione è scaduta: entra di nuovo.\""
+      ]
+    },
+    {
+      "id": "B85",
+      "descrizione": "Un libro senza codice si cerca per titolo in tutto il catalogo",
+      "requisiti": [
+        "AC-14.7"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 341,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto il bambino \"Volpe 2 · 4A\"",
+        "When tocca il pulsante \"📕 Libro senza codice a barre? Cercalo per titolo\"",
+        "Then vede \"Cerca il libro per titolo e toccalo: faccio il prestito.\"",
+        "And l'elenco dei libri da scegliere ha 5 righe"
+      ]
+    },
+    {
+      "id": "B111",
+      "descrizione": "\"Non è nessuno di questi\" chiude l'elenco e riaccende la fotocamera",
+      "requisiti": [
+        "AC-14.7"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 387,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto il bambino \"Volpe 2 · 4A\"",
+        "And ha toccato il pulsante \"📕 Libro senza codice a barre? Cercalo per titolo\"",
+        "When tocca il pulsante \"Non è nessuno di questi\"",
+        "Then l'elenco dei libri da scegliere ha 0 righe",
+        "And la fotocamera è accesa"
+      ]
+    },
+    {
+      "id": "B112",
+      "descrizione": "Toccando un libro cercato per titolo si fa il prestito, senza collegare codici",
+      "requisiti": [
+        "AC-14.7"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 436,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto il bambino \"Volpe 2 · 4A\"",
+        "And ha toccato il pulsante \"📕 Libro senza codice a barre? Cercalo per titolo\"",
+        "And ha cercato \"schiappa\" tra i libri da scegliere",
+        "When tocca il libro \"Diario di una schiappa\" nell'elenco",
+        "Then vede '✅ Prestito registrato: \"Diario di una schiappa\" a 🦊 Volpe 2'",
+        "And compare l'avviso \"Prestito registrato!\"",
+        "And il libro \"Diario di una schiappa\" risulta in prestito a \"Volpe 2 · 4A\" con scadenza tra 21 giorni",
+        "And l'app non ha usato la funzione \"collega_isbn\" del database"
+      ]
+    },
+    {
+      "id": "B86",
+      "descrizione": "Con un codice sconosciuto l'app propone solo i libri senza codice",
+      "requisiti": [
+        "AC-14.8"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 304,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Atlante dei sogni\" non ha il codice a barre e ha 2 copie",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto il bambino \"Volpe 2 · 4A\"",
+        "When scansiona un codice a barre che non è in catalogo",
+        "Then vede \"Non trovo questo codice. Il libro è stato catalogato senza codice a barre?\"",
+        "And l'elenco dei libri da scegliere mostra solo \"Atlante dei sogni\""
+      ]
+    },
+    {
+      "id": "B113",
+      "descrizione": "Scegliendo il libro senza codice, il codice gli viene collegato e si fa il prestito",
+      "requisiti": [
+        "AC-14.8"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 429,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Atlante dei sogni\" non ha il codice a barre e ha 2 copie",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto il bambino \"Volpe 2 · 4A\"",
+        "And ha scansionato un codice a barre che non è in catalogo",
+        "When tocca il libro \"Atlante dei sogni\" nell'elenco",
+        "Then vede '✅ Prestito registrato: \"Atlante dei sogni\" a 🦊 Volpe 2'",
+        "And \"Atlante dei sogni\" ora ha quel codice a barre"
+      ]
+    },
+    {
+      "id": "B114",
+      "descrizione": "Dopo averlo collegato, il codice viene riconosciuto subito",
+      "requisiti": [
+        "AC-14.8"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 484,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Atlante dei sogni\" non ha il codice a barre e ha 2 copie",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha prestato \"Atlante dei sogni\" a \"Volpe 2 · 4A\" collegando un codice a barre nuovo",
+        "And ha inquadrato la tessera di \"Volpe 1 · 4A\"",
+        "When scansiona di nuovo quel codice a barre",
+        "Then vede '✅ Prestito registrato: \"Atlante dei sogni\" a 🦊 Volpe 1'",
+        "And l'app ha usato la funzione \"collega_isbn\" del database 1 volta"
+      ]
+    },
+    {
+      "id": "B87",
+      "descrizione": "Se intanto il codice è stato dato a un altro libro, non si collega",
+      "requisiti": [
+        "AC-14.9"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 409,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Atlante dei sogni\" non ha il codice a barre e ha 2 copie",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto il bambino \"Volpe 2 · 4A\"",
+        "And ha scansionato un codice a barre che non è in catalogo",
+        "And intanto quel codice a barre è stato dato a un altro libro",
+        "When tocca il libro \"Atlante dei sogni\" nell'elenco",
+        "Then compare l'avviso \"Questo libro è già in catalogo.\"",
+        "And nessuna copia di \"Atlante dei sogni\" è in prestito"
+      ]
+    },
+    {
+      "id": "B115",
+      "descrizione": "Se intanto il libro ha ricevuto un altro codice, non si collega",
+      "requisiti": [
+        "AC-14.9"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 432,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Atlante dei sogni\" non ha il codice a barre e ha 2 copie",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha scelto il bambino \"Volpe 2 · 4A\"",
+        "And ha scansionato un codice a barre che non è in catalogo",
+        "And intanto \"Atlante dei sogni\" ha ricevuto un altro codice a barre",
+        "When tocca il libro \"Atlante dei sogni\" nell'elenco",
+        "Then compare l'avviso \"Questo libro ha già un codice.\"",
+        "And nessuna copia di \"Atlante dei sogni\" è in prestito"
+      ]
+    },
+    {
+      "id": "B88",
+      "descrizione": "\"Lo prendo io\" apre il prestito a nome dell'insegnante",
+      "requisiti": [
+        "AC-14.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 301,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "When tocca il pulsante \"📚 Lo prendo io (insegnante)\"",
+        "Then vede \"👩‍🏫 Prestito a te: Ilaria Insegnante\"",
+        "And vede \"I tuoi libri\"",
+        "And vede \"Nessun libro in prestito.\"",
+        "And la fotocamera è accesa"
+      ]
+    },
+    {
+      "id": "B116",
+      "descrizione": "Il libro preso dall'insegnante risulta a suo nome, con la scadenza",
+      "requisiti": [
+        "AC-14.1",
+        "AC-14.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 325,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "And ha toccato il pulsante \"📚 Lo prendo io (insegnante)\"",
+        "When scansiona il codice a barre di \"Diario di una schiappa\"",
+        "Then vede '✅ Prestito registrato: \"Diario di una schiappa\" a 👩‍🏫 Ilaria Insegnante. Da riportare entro il [oggi + 21 giorni].'",
+        "And compare l'avviso \"Prestito registrato!\"",
+        "And vede \"1 · Chi prende il libro?\"",
+        "And il libro \"Diario di una schiappa\" risulta in prestito a \"👩‍🏫 Ilaria Insegnante\" con scadenza tra 21 giorni",
+        "And l'app ha usato la funzione \"presta_a_me\" del database"
+      ]
+    },
+    {
+      "id": "B117",
+      "descrizione": "Il libro dell'insegnante si vede nei prestiti in corso",
+      "requisiti": [
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 255,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Diario di una schiappa\" è in prestito all'adulto \"Ilaria Insegnante\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "When apre la pagina \"Prestiti\"",
+        "Then vede \"3 libri in prestito\"",
+        "And la riga di \"Diario di una schiappa\" mostra \"👩‍🏫 Ilaria Insegnante\""
+      ]
+    },
+    {
+      "id": "B118",
+      "descrizione": "Il libro dell'insegnante si vede in \"I tuoi libri\"",
+      "requisiti": [
+        "AC-14.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 260,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Diario di una schiappa\" è in prestito all'adulto \"Ilaria Insegnante\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Scansiona\"",
+        "When tocca il pulsante \"📚 Lo prendo io (insegnante)\"",
+        "Then nell'elenco c'è \"Diario di una schiappa\""
+      ]
+    },
+    {
+      "id": "B119",
+      "descrizione": "Nella scheda del libro si vede quale insegnante ce l'ha",
+      "requisiti": [
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 328,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Diario di una schiappa\" è in prestito all'adulto \"Ilaria Insegnante\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "When apre la scheda di \"Diario di una schiappa\"",
+        "Then la copia 1 mostra \"In prestito a 👩‍🏫 Ilaria Insegnante\""
+      ]
+    },
+    {
+      "id": "B120",
+      "descrizione": "Il libro dell'insegnante si riconsegna con lo scanner",
+      "requisiti": [
+        "AC-15.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 335,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given \"Diario di una schiappa\" è in prestito all'adulto \"Ilaria Insegnante\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la riconsegna",
+        "When scansiona il codice a barre di \"Diario di una schiappa\"",
+        "Then vede \"✅ Riconsegnato: Diario di una schiappa.\"",
+        "And il prestito di \"Diario di una schiappa\" a \"👩‍🏫 Ilaria Insegnante\" risulta chiuso"
+      ]
+    },
+    {
+      "id": "B51",
+      "descrizione": "Chi cataloga vede tutti i prestiti, dal più urgente, con i ritardi in evidenza",
+      "requisiti": [
+        "AC-15.3",
+        "AC-15.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 224,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "When apre la pagina \"Prestiti\"",
+        "Then vede \"4 libri in prestito · 1 in ritardo\"",
+        "And l'elenco dei prestiti mostra, in quest'ordine:",
+        "And la riga 1 è segnata in ritardo",
+        "And la riga 1 mostra \"Gufo 1 · 2B\"",
+        "And la riga 1 mostra \"In ritardo di 5 giorni\""
+      ]
+    },
+    {
+      "id": "B52",
+      "descrizione": "Un prestito scaduto ieri risulta in ritardo di 1 giorno",
+      "requisiti": [
+        "AC-15.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 227,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given il prestito di \"Matilde\" a \"Volpe 1 · 4A\" è scaduto ieri",
+        "And l'utente \"bibliotecario\" è entrato nell'app",
+        "When apre la pagina \"Prestiti\"",
+        "Then la riga di \"Matilde\" con \"Volpe 1\" mostra \"In ritardo di 1 giorno\"",
+        "And vede \"2 in ritardo\""
+      ]
+    },
+    {
+      "id": "B54",
+      "descrizione": "Con un solo libro la frase è al singolare",
+      "requisiti": [
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 224,
+      "tipo": "bdd",
+      "feature": "prestiti.feature",
+      "gherkin": [
+        "Given l'unico prestito aperto è \"Pinocchio\" a \"Volpe 1 · 4A\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "When apre la pagina \"Prestiti\"",
+        "Then il riepilogo dice \"1 libro in prestito\""
+      ]
+    },
+    {
       "id": "B47",
       "descrizione": "Un libro con un solo prestito aperto si riconsegna subito",
       "requisiti": [
@@ -941,7 +1504,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 523,
+      "ms": 375,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -961,7 +1524,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 426,
+      "ms": 318,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -982,7 +1545,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 522,
+      "ms": 418,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1005,7 +1568,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 405,
+      "ms": 335,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1025,7 +1588,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 384,
+      "ms": 343,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1046,7 +1609,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 476,
+      "ms": 427,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1065,7 +1628,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 595,
+      "ms": 548,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1087,7 +1650,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 279,
+      "ms": 215,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1105,7 +1668,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 324,
+      "ms": 276,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1125,7 +1688,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 468,
+      "ms": 419,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1144,7 +1707,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 543,
+      "ms": 455,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1163,7 +1726,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 243,
+      "ms": 230,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1183,7 +1746,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 334,
+      "ms": 273,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1203,7 +1766,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 536,
+      "ms": 464,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1221,7 +1784,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 515,
+      "ms": 450,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1239,7 +1802,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 519,
+      "ms": 465,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1257,7 +1820,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 550,
+      "ms": 500,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1276,7 +1839,7 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 381,
+      "ms": 344,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [

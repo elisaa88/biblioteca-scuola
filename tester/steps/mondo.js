@@ -11,13 +11,13 @@ setDefaultTimeout(30 * 1000);
 const RUOLI = { amministratore: "admin", bibliotecario: "bib", insegnante: "ins" };
 
 class Mondo {
-  constructor() { this.ruolo = null; this.semi = []; this.pagina = null; this.pagine = []; }
+  constructor() { this.ruolo = null; this.semi = []; this.fail = null; this.pagina = null; this.pagine = []; }
   // apre l'app solo quando serve davvero, così i "Given" che aggiungono dati possono stare in qualsiasi ordine
   async p() {
     if (!this.pagina) {
       if (!this.ruolo) throw new Error("Manca il passo: l'utente \"…\" è entrato nell'app");
       const semi = this.semi;
-      this.pagina = await T.apri({ user: RUOLI[this.ruolo], seed: s => semi.forEach(f => f(s)) });
+      this.pagina = await T.apri({ user: RUOLI[this.ruolo], seed: s => semi.forEach(f => f(s)), fail: this.fail });
       this.pagine.push(this.pagina);
     }
     return this.pagina;

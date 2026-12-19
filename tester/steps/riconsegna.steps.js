@@ -3,33 +3,7 @@
 const { Given, When, Then } = require("@cucumber/cucumber");
 const T = require("../run-tests.js");
 
-/* ---------- aiuti sui dati della scuola di prova ---------- */
-const maiuscola = s => s.charAt(0).toUpperCase() + s.slice(1);
-const nomeClasse = c => c.ordine === "infanzia" ? c.sezione : (c.anno || "") + c.sezione;     // "4A"
-const nomeBambino = (d, b) => { const c = d.classi.find(x => x.id === b.classe); return maiuscola(c.animale) + " " + b.numero + " · " + nomeClasse(c); }; // "Volpe 1 · 4A"
-
-async function dati(w) {
-  const d = {};
-  for (const t of ["libri", "copie", "prestiti", "bambini", "classi", "mie_classi"]) d[t] = await w.tabella(t);
-  return d;
-}
-function libro(d, titolo) {
-  const l = d.libri.find(x => x.titolo === titolo);
-  if (!l) throw new Error("Nel catalogo di prova non c'è «" + titolo + "»");
-  return l;
-}
-function bambino(d, nome) {
-  const b = d.bambini.find(x => nomeBambino(d, x) === nome);
-  if (!b) throw new Error("Nella scuola di prova non c'è il bambino «" + nome + "»");
-  return b;
-}
-// prestiti di un libro (tutte le sue copie), con il nome di chi ce l'ha
-function prestiti(d, titolo, soloAperti) {
-  const copie = d.copie.filter(c => c.libro === libro(d, titolo).id).map(c => c.id);
-  return d.prestiti.filter(p => copie.includes(p.copia) && (!soloAperti || !p.restituito_il))
-    .map(p => ({ p, chi: p.bambino ? nomeBambino(d, d.bambini.find(b => b.id === p.bambino)) : "adulto " + p.adulto_nome }));
-}
-const lista = a => a.length ? a.join(", ") : "nessuno";
+const { nomeClasse, dati, libro, bambino, prestiti, lista, prestitoNeiSemi } = require("./dati.js");
 
 /* ---------- Given: i dati di partenza ---------- */
 Given("{string} è in prestito solo a {string}", async function (titolo, chi) {
@@ -56,29 +30,11 @@ Given("la classe {string} non è una sua classe", async function (classe) {
 // aggiunge un prestito a un adulto PRIMA che l'app si apra (dati della scuola di prova)
 Given("{string} è in prestito all'adulto {string}", function (titolo, nome) {
   if (this.pagina) throw new Error("Questo passo va prima di aprire l'app");
-  this.semi.push(s => {
-    const l = s.libri.find(x => x.titolo === titolo), adulto = s.profili.find(x => x.nome === nome);
-    if (!l || !adulto) throw new Error("Libro o adulto non trovati: " + titolo + " / " + nome);
-    const occupate = s.prestiti.filter(p => !p.restituito_il).map(p => p.copia);
-    const copia = s.copie.find(c => c.libro === l.id && c.stato === "ok" && !occupate.includes(c.id));
-    if (!copia) throw new Error("Nessuna copia libera di «" + titolo + "»");
-    s.prestiti.push({ id: 900 + s.prestiti.length, copia: copia.id, bambino: null, per_adulto: true, adulto: adulto.id, adulto_nome: nome,
-      insegnante: adulto.id, prestato_il: "2026-12-15T09:00:00Z", scadenza: T.giorno(14), restituito_il: null });
-  });
+  this.semi.push(s => prestitoNeiSemi(s, titolo, { adulto: nome }));
 });
-
-// aggiunge un prestito a un bambino PRIMA che l'app si apra
 Given("{string} è stato prestato a {string}", function (titolo, nome) {
   if (this.pagina) throw new Error("Questo passo va prima di aprire l'app");
-  this.semi.push(s => {
-    const l = s.libri.find(x => x.titolo === titolo), b = s.bambini.find(x => nomeBambino(s, x) === nome);
-    if (!l || !b) throw new Error("Libro o bambino non trovati: " + titolo + " / " + nome);
-    const occupate = s.prestiti.filter(p => !p.restituito_il).map(p => p.copia);
-    const copia = s.copie.find(c => c.libro === l.id && c.stato === "ok" && !occupate.includes(c.id));
-    if (!copia) throw new Error("Nessuna copia libera di «" + titolo + "»");
-    s.prestiti.push({ id: 900 + s.prestiti.length, copia: copia.id, bambino: b.id, insegnante: "u-ins",
-      prestato_il: "2026-12-15T09:00:00Z", scadenza: T.giorno(14), restituito_il: null });
-  });
+  this.semi.push(s => prestitoNeiSemi(s, titolo, { bambino: nome }));
 });
 
 /* ---------- When: le azioni ---------- */
@@ -105,8 +61,9 @@ Given("ha scansionato il codice a barre di {string}", async function (titolo) {
   await p.locator("button.item").first().waitFor({ timeout: 5000 }).catch(() => {});
 });
 When("inquadra la tessera di {string}", async function (nome) {
-  const b = bambino(await dati(this), nome);
-  await T.scan(await this.p(), "BIBLIO:" + b.codice);
+  const b = bambino(await dati(this), nome), p = await this.p();
+  await T.apriTessera(p);   // nel prestito tocca prima "Il bambino ha la tessera?"; nella riconsegna lo scanner è già acceso
+  await T.scan(p, "BIBLIO:" + b.codice);
 });
 When("sceglie {string}", async function (testo) { await (await this.p()).locator("button.item", { hasText: testo }).click(); });
 When("presta {string} a {string} con la tessera", async function (titolo, nome) {

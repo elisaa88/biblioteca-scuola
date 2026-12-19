@@ -30,7 +30,7 @@
   "B01",
   "B09",
   "B16",
-  "B39",
+  "B105",
   "B47",
   "B71"
  ],
@@ -361,6 +361,66 @@
   ],
   "B101": [
    "riconsegna"
+  ],
+  "B102": [
+   "prestiti"
+  ],
+  "B103": [
+   "prestiti"
+  ],
+  "B104": [
+   "prestiti",
+   "classi"
+  ],
+  "B105": [
+   "prestiti"
+  ],
+  "B106": [
+   "prestiti"
+  ],
+  "B107": [
+   "prestiti"
+  ],
+  "B108": [
+   "prestiti"
+  ],
+  "B109": [
+   "prestiti"
+  ],
+  "B110": [
+   "prestiti"
+  ],
+  "B111": [
+   "prestiti"
+  ],
+  "B112": [
+   "prestiti"
+  ],
+  "B113": [
+   "prestiti"
+  ],
+  "B114": [
+   "prestiti"
+  ],
+  "B115": [
+   "prestiti"
+  ],
+  "B116": [
+   "prestiti"
+  ],
+  "B117": [
+   "prestiti"
+  ],
+  "B118": [
+   "prestiti"
+  ],
+  "B119": [
+   "prestiti",
+   "catalogo"
+  ],
+  "B120": [
+   "prestiti",
+   "riconsegna"
   ]
  },
  "codice": {
@@ -487,6 +547,18 @@
    "percorso": "tester/steps/riconsegna.steps.js",
    "batterie": [
     "riconsegna"
+   ]
+  },
+  {
+   "percorso": "tester/features/prestiti.feature",
+   "batterie": [
+    "prestiti"
+   ]
+  },
+  {
+   "percorso": "tester/steps/prestiti.steps.js",
+   "batterie": [
+    "prestiti"
    ]
   },
   {

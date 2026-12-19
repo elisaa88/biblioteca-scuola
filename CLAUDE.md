@@ -23,6 +23,6 @@
   Fredoka (titoli) e Nunito (testo) salvati nel sito, niente servizi Google Fonts. Vedi `design/anteprima-stile.html`.
 
 ## Agenti (solo su richiesta)
-- Tester "Elisa": `.claude/agents/tester.md` (prove Playwright in `tester/run-tests.js`; batteria Riconsegna in Cucumber/Gherkin in `tester/features/`)
+- Tester "Elisa": `.claude/agents/tester.md` (prove Playwright in `tester/run-tests.js`; batterie Riconsegna e Prestiti in Cucumber/Gherkin in `tester/features/`)
 - Project manager "Giovanna": `.claude/agents/project-manager.md` (documenti in `docs/`)
 - Architetto "Donato": `.claude/agents/architetto.md` (documenti in `docs/architettura/`)
