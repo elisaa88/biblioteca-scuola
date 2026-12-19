@@ -1,0 +1,24 @@
+// Passi comuni a tutte le batterie: entrare, navigare, vedere testi e avvisi.
+"use strict";
+const { Given, When, Then } = require("@cucumber/cucumber");
+const T = require("../run-tests.js");
+
+Given("l'utente {string} è entrato nell'app", function (ruolo) { this.entra(ruolo); });
+When("l'utente {string} entra nell'app", async function (ruolo) { this.entra(ruolo); await this.p(); });
+
+When("apre la pagina {string}", async function (nome) { await T.tab(await this.p(), nome); });
+When("tocca il pulsante {string}", async function (nome) { await (await this.p()).getByRole("button", { name: nome }).click(); });
+
+Then("vede {string}", async function (testo) { await T.vedo(await this.p(), testo); });
+Then("non vede {string}", async function (testo) {
+  const p = await this.p(); await p.waitForTimeout(200);
+  const n = await p.getByText(testo).count();
+  T.assert(n === 0, "«" + testo + "» compare " + n + " volte, ma non dovrebbe esserci");
+});
+Then("compare l'avviso {string}", async function (testo) { await T.toast(await this.p(), testo); });
+Then("il riepilogo dice {string}", async function (testo) {
+  const p = await this.p();
+  await p.waitForFunction(() => { const s = document.querySelector("p[role=status]"); return s && !/Carico/.test(s.textContent); }, null, { timeout: 5000 });
+  const t = (await p.locator("p[role=status]").first().textContent()).trim();
+  T.assert(t === testo, "Il riepilogo dice «" + t + "» invece di «" + testo + "»");
+});

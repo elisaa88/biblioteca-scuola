@@ -1,1022 +1,1127 @@
 {
- "data": "2026-12-19T13:07:31.822Z",
- "totale": 94,
- "superate": 94,
- "fallite": 0,
- "prove": [
-  {
-   "id": "B01",
-   "descrizione": "Catalogo pubblico senza entrare: elenco compatto con titolo, autore, copie e stato; niente barra in basso",
-   "requisiti": [
-    "AC-01.1",
-    "AC-02.1",
-    "AC-10.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 225
-  },
-  {
-   "id": "B02",
-   "descrizione": "Ricerca per titolo e per autore mentre si scrive",
-   "requisiti": [
-    "AC-01.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 1408
-  },
-  {
-   "id": "B03",
-   "descrizione": "Filtri età (Infanzia, Primaria, Medie), 'Disponibili' e 'Tutti'",
-   "requisiti": [
-    "AC-01.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 389
-  },
-  {
-   "id": "B04",
-   "descrizione": "Pallini di stato: C'è / In prestito / Non disponibile",
-   "requisiti": [
-    "AC-01.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 165
-  },
-  {
-   "id": "B05",
-   "descrizione": "Copertine nel catalogo: solo foto del nostro archivio, altrimenti segnaposto 📕; nessuna richiesta a Google/Open Library",
-   "requisiti": [
-    "AC-02.2",
-    "AC-02.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 662
-  },
-  {
-   "id": "B06",
-   "descrizione": "Visitatore: link all'area insegnanti; niente 'Entra con Google' (non configurato)",
-   "requisiti": [
-    "AC-09.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 279
-  },
-  {
-   "id": "B07",
-   "descrizione": "Accesso: email o password sbagliate → messaggio in italiano",
-   "requisiti": [
-    "AC-08.6"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 262
-  },
-  {
-   "id": "B08",
-   "descrizione": "Accesso con email non confermata → 'Prima conferma l'email…'",
-   "requisiti": [
-    "AC-08.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 267
-  },
-  {
-   "id": "B09",
-   "descrizione": "Accesso corretto (insegnante): torna al catalogo con saluto e barra in basso",
-   "requisiti": [
-    "AC-08.6",
-    "AC-18.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 305
-  },
-  {
-   "id": "B10",
-   "descrizione": "Registrazione: campi richiesti, email già registrata, password corta, conferma; codice giusto = insegnante attiva",
-   "requisiti": [
-    "AC-08.1",
-    "AC-08.3",
-    "AC-08.6"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 799
-  },
-  {
-   "id": "B11",
-   "descrizione": "Password dimenticata: manda il link, messaggio in italiano",
-   "requisiti": [
-    "AC-08.7"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 310
-  },
-  {
-   "id": "B12",
-   "descrizione": "Link di recupero: schermata 'Nuova password', salvataggio",
-   "requisiti": [
-    "AC-08.7"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 608
-  },
-  {
-   "id": "B13",
-   "descrizione": "Utente non attivo: schermata 'Codice della scuola', codice sbagliato e giusto",
-   "requisiti": [
-    "AC-08.4",
-    "AC-10.6"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 297
-  },
-  {
-   "id": "B14",
-   "descrizione": "Utente non attivo: 'Esci' riporta al catalogo pubblico",
-   "requisiti": [
-    "AC-08.8"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 185
-  },
-  {
-   "id": "B15",
-   "descrizione": "Barra in basso solo per lo staff, con Scansiona grande al centro",
-   "requisiti": [
-    "AC-10.1",
-    "AC-18.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 561
-  },
-  {
-   "id": "B16",
-   "descrizione": "Cataloga: ISBN valido trovato su Google Libri, scelta età, salvataggio, contatore, fotocamera riparte",
-   "requisiti": [
-    "AC-03.4",
-    "AC-03.7",
-    "AC-05.5",
-    "AC-07.3",
-    "AC-03.9"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 387
-  },
-  {
-   "id": "B17",
-   "descrizione": "Cataloga: ISBN non trovato → 'Scrivi tu titolo e autore', senza titolo non salva",
-   "requisiti": [
-    "AC-03.5",
-    "AC-03.6"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 393
-  },
-  {
-   "id": "B18",
-   "descrizione": "Cataloga: se Google non trova, usa Open Library",
-   "requisiti": [
-    "AC-03.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 245
-  },
-  {
-   "id": "B19",
-   "descrizione": "Cataloga: codice non ISBN e tessera QR → messaggi chiari",
-   "requisiti": [
-    "AC-03.2",
-    "AC-03.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 239
-  },
-  {
-   "id": "B20",
-   "descrizione": "Cataloga: ISBN-10 accettato e convertito in ISBN-13",
-   "requisiti": [
-    "AC-03.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 314
-  },
-  {
-   "id": "B21",
-   "descrizione": "Cataloga: libro già presente → diventa una copia in più (nessun doppione)",
-   "requisiti": [
-    "AC-04.1",
-    "AC-04.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 318
-  },
-  {
-   "id": "B22",
-   "descrizione": "Cataloga: pulsante '📸 Aggiungi foto della copertina' sotto il libro, anteprima, caricamento al salvataggio, poi si riparte",
-   "requisiti": [
-    "AC-06.1",
-    "AC-06.2",
-    "AC-06.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 524
-  },
-  {
-   "id": "B23",
-   "descrizione": "Foto rimpicciolita a massimo 300×450 (JPEG) prima del caricamento",
-   "requisiti": [
-    "AC-06.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 392
-  },
-  {
-   "id": "B24",
-   "descrizione": "Foto: se il caricamento fallisce, libro e copia salvati comunque con avviso",
-   "requisiti": [
-    "AC-06.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 404
-  },
-  {
-   "id": "B25",
-   "descrizione": "Libro già catalogato con copertina: pulsante '📸 Cambia foto della copertina'",
-   "requisiti": [
-    "AC-06.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 397
-  },
-  {
-   "id": "B26",
-   "descrizione": "Scheda del libro: il bibliotecario aggiunge/cambia la foto della copertina; l'insegnante no",
-   "requisiti": [
-    "AC-06.5",
-    "AC-06.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 1252
-  },
-  {
-   "id": "B27",
-   "descrizione": "Libro senza codice: ricerca per titolo, risultato senza ISBN salvato senza ISBN",
-   "requisiti": [
-    "AC-05.1",
-    "AC-05.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 551
-  },
-  {
-   "id": "B28",
-   "descrizione": "Libro senza codice: risultato con ISBN segue il percorso della scansione",
-   "requisiti": [
-    "AC-05.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 426
-  },
-  {
-   "id": "B29",
-   "descrizione": "Libro senza codice: 'Non lo trovo: lo scrivo io' e 'Nessun risultato'",
-   "requisiti": [
-    "AC-05.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 434
-  },
-  {
-   "id": "B30",
-   "descrizione": "'⌨️ Scrivi il codice' a mano (con trattini)",
-   "requisiti": [
-    "AC-03.8"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 290
-  },
-  {
-   "id": "B31",
-   "descrizione": "Due persone salvano lo stesso ISBN nuovo: il secondo riceve 'Questo libro è già in catalogo'",
-   "requisiti": [
-    "AC-07.2",
-    "AC-04.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 311
-  },
-  {
-   "id": "B32",
-   "descrizione": "Insegnante: in Scansiona niente 'Cataloga', parte da Prestito",
-   "requisiti": [
-    "AC-10.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 209
-  },
-  {
-   "id": "B33",
-   "descrizione": "Tessere: crea classe con animale (animali già usati spenti), diventa 'Mia'",
-   "requisiti": [
-    "AC-12.1",
-    "AC-12.2",
-    "AC-12.3",
-    "AC-12.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 387
-  },
-  {
-   "id": "B34",
-   "descrizione": "Tessere: errori nella nuova classe (sezione, animale, classe doppia)",
-   "requisiti": [
-    "AC-12.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 4335
-  },
-  {
-   "id": "B35",
-   "descrizione": "Tessere: classe dell'infanzia senza numero di classe",
-   "requisiti": [
-    "AC-12.1",
-    "AC-12.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 320
-  },
-  {
-   "id": "B36",
-   "descrizione": "Tessere: 'Apri' solo per le proprie classi; '+ Mia' aggiunge la classe",
-   "requisiti": [
-    "AC-10.3",
-    "AC-12.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 280
-  },
-  {
-   "id": "B37",
-   "descrizione": "Tessere: nuovo bambino nella pagina della classe (numero successivo)",
-   "requisiti": [
-    "AC-13.1",
-    "AC-13.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 339
-  },
-  {
-   "id": "B38",
-   "descrizione": "Tessere: stampa (tutte e 'dal numero N'), QR con codice casuale",
-   "requisiti": [
-    "AC-13.4",
-    "AC-13.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 862
-  },
-  {
-   "id": "B39",
-   "descrizione": "Prestito dall'elenco della classe: scadenza mostrata (oggi + 21 giorni), 'Libri di…'",
-   "requisiti": [
-    "AC-14.1",
-    "AC-14.2",
-    "AC-14.6",
-    "AC-10.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 459
-  },
-  {
-   "id": "B40",
-   "descrizione": "Prestito: 'Nuovo bambino' dall'elenco con promemoria per il registro",
-   "requisiti": [
-    "AC-13.2",
-    "AC-13.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 241
-  },
-  {
-   "id": "B41",
-   "descrizione": "Prestito con il QR della tessera: il database sceglie la prima copia libera",
-   "requisiti": [
-    "AC-14.1",
-    "AC-14.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 275
-  },
-  {
-   "id": "B42",
-   "descrizione": "Prestito: tessera di un'altra classe (insegnante) rifiutata",
-   "requisiti": [
-    "AC-10.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 220
-  },
-  {
-   "id": "B43",
-   "descrizione": "Prestito: libro prima della tessera / libro non catalogato (e nessun libro senza codice) / codice non valido",
-   "requisiti": [
-    "AC-14.3",
-    "AC-14.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 1599
-  },
-  {
-   "id": "B44",
-   "descrizione": "Prestito: tutte le copie fuori → messaggio; copia persa non prestata",
-   "requisiti": [
-    "AC-14.3",
-    "AC-14.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 1705
-  },
-  {
-   "id": "B45",
-   "descrizione": "Prestito (insegnante): unica copia in prestito a un'altra classe → messaggio chiaro",
-   "requisiti": [
-    "AC-14.4",
-    "AC-18.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 268
-  },
-  {
-   "id": "B46",
-   "descrizione": "Disponibili nel catalogo: cala dopo il prestito e torna su dopo la riconsegna (da 'Libri di…')",
-   "requisiti": [
-    "AC-01.5",
-    "AC-14.6"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 728
-  },
-  {
-   "id": "B47",
-   "descrizione": "Riconsegna: un solo prestito aperto → chiuso subito",
-   "requisiti": [
-    "AC-15.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 221
-  },
-  {
-   "id": "B48",
-   "descrizione": "Riconsegna: libro in prestito a più bambini → chiede chi lo riporta",
-   "requisiti": [
-    "AC-15.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 296
-  },
-  {
-   "id": "B49",
-   "descrizione": "Riconsegna (insegnante): libro in prestito a un'altra classe non visibile",
-   "requisiti": [
-    "AC-10.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 222
-  },
-  {
-   "id": "B50",
-   "descrizione": "Riconsegna: inquadrando una tessera si apre il bambino con i suoi libri",
-   "requisiti": [
-    "AC-15.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 236
-  },
-  {
-   "id": "B51",
-   "descrizione": "Prestiti in corso (bibliotecario): tutti, ordinati per scadenza, ritardi in evidenza",
-   "requisiti": [
-    "AC-15.3",
-    "AC-15.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 223
-  },
-  {
-   "id": "B52",
-   "descrizione": "Prestito scaduto ieri: alle 10 di mattina deve risultare 'In ritardo di 1 giorno'",
-   "requisiti": [
-    "AC-15.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 212
-  },
-  {
-   "id": "B53",
-   "descrizione": "Prestiti in corso (insegnante): solo le sue classi; riconsegna dalla lista",
-   "requisiti": [
-    "AC-15.3",
-    "AC-10.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 295
-  },
-  {
-   "id": "B54",
-   "descrizione": "Prestiti: con un solo libro la frase è al singolare ('1 libro in prestito')",
-   "requisiti": [
-    "AC-18.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 210
-  },
-  {
-   "id": "B55",
-   "descrizione": "Altro: cambio del nome, privacy, Esci",
-   "requisiti": [
-    "AC-11.5",
-    "AC-17.3",
-    "AC-08.8"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 408
-  },
-  {
-   "id": "B56",
-   "descrizione": "Impostazioni e Utenti: solo per l'amministratore",
-   "requisiti": [
-    "AC-10.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 592
-  },
-  {
-   "id": "B57",
-   "descrizione": "Impostazioni: codice di meno di 8 caratteri rifiutato, salvataggio, il vecchio codice non vale più",
-   "requisiti": [
-    "AC-11.3",
-    "AC-11.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 586
-  },
-  {
-   "id": "B58",
-   "descrizione": "Impostazioni: 'Email degli amministratori designati' salvate (una per riga), chi si registra con quella email diventa amministratore",
-   "requisiti": [
-    "AC-08.5",
-    "AC-11.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 516
-  },
-  {
-   "id": "B59",
-   "descrizione": "Utenti e ruoli: cambio ruolo, disattivazione, l'admin non può togliersi i poteri",
-   "requisiti": [
-    "AC-11.1",
-    "AC-11.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 335
-  },
-  {
-   "id": "B60",
-   "descrizione": "Fine anno: 'Passa in 5ª' con conferma; ultimo anno 'Chiudi la classe' libera l'animale; infanzia senza",
-   "requisiti": [
-    "AC-16.1",
-    "AC-16.2",
-    "AC-16.3",
-    "AC-16.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 476
-  },
-  {
-   "id": "B61",
-   "descrizione": "Aprire direttamente index.html#scansiona e #tessere (staff): niente pagina bianca",
-   "requisiti": [
-    "AC-18.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 779
-  },
-  {
-   "id": "B62",
-   "descrizione": "Nuovi messaggi: copia appena prestata da altri / sessione scaduta",
-   "requisiti": [
-    "AC-18.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 500
-  },
-  {
-   "id": "B63",
-   "descrizione": "Telefono 360 px: nessuna pagina scorre di lato",
-   "requisiti": [
-    "AC-18.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 1192
-  },
-  {
-   "id": "B64",
-   "descrizione": "Pulsanti e campi alti almeno 44 px; pulsanti con sola icona hanno un'etichetta",
-   "requisiti": [
-    "AC-18.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 348
-  },
-  {
-   "id": "B65",
-   "descrizione": "Tablet/computer: il catalogo si dispone su più colonne",
-   "requisiti": [
-    "AC-18.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 149
-  },
-  {
-   "id": "B66",
-   "descrizione": "Caratteri Fredoka e Nunito dal sito, nessuna richiesta a Google Fonts",
-   "requisiti": [
-    "AC-18.4",
-    "AC-17.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 158
-  },
-  {
-   "id": "B67",
-   "descrizione": "Visitatore: dal database chiede solo il catalogo (niente prestiti, tessere, classi, utenti)",
-   "requisiti": [
-    "AC-01.4",
-    "AC-17.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 143
-  },
-  {
-   "id": "B68",
-   "descrizione": "Catalogo con più di 1000 libri: li carica tutti a blocchi e la ricerca trova anche gli ultimi",
-   "requisiti": [
-    "AC-01.6"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 632
-  },
-  {
-   "id": "B69",
-   "descrizione": "Database irraggiungibile: messaggio comprensibile, non pagina bianca",
-   "requisiti": [
-    "AC-19.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 128
-  },
-  {
-   "id": "B70",
-   "descrizione": "Database: i bambini non hanno colonne con dati personali; ruolo/attivo non modificabili direttamente",
-   "requisiti": [
-    "AC-17.1",
-    "AC-10.7",
-    "AC-13.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 1
-  },
-  {
-   "id": "B72",
-   "descrizione": "Errore di rete nel caricare profilo/classi: schermata 'Niente collegamento' con 'Riprova'",
-   "requisiti": [
-    "AC-19.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 379
-  },
-  {
-   "id": "B73",
-   "descrizione": "Link dell'email scaduto (error_description nell'indirizzo): avviso comprensibile",
-   "requisiti": [
-    "AC-08.2",
-    "AC-18.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 711
-  },
-  {
-   "id": "B74",
-   "descrizione": "Pulizia di fine anno (solo admin): conferma, poi 'Fatto: tolti N prestiti vecchi e M tessere.'",
-   "requisiti": [
-    "AC-17.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 495
-  },
-  {
-   "id": "B75",
-   "descrizione": "Doppio tocco su un pulsante: l'azione parte una volta sola",
-   "requisiti": [
-    "AC-13.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 844
-  },
-  {
-   "id": "B76",
-   "descrizione": "Google Libri non risponde: dopo circa 7 secondi si passa avanti (niente attesa infinita)",
-   "requisiti": [
-    "AC-03.4",
-    "AC-03.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 7532
-  },
-  {
-   "id": "B77",
-   "descrizione": "Codice della scuola lungo (16 caratteri, permesso dalle impostazioni): si può scrivere in registrazione e nella schermata del codice",
-   "requisiti": [
-    "AC-08.3",
-    "AC-08.4",
-    "AC-11.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 919
-  },
-  {
-   "id": "B78",
-   "descrizione": "Scheda del libro (visitatore): ogni libro del catalogo si tocca e apre la scheda con copertina grande, titolo, autore e disponibilità, senza copie; ricaricando su #libro si torna al catalogo",
-   "requisiti": [
-    "AC-01.1",
-    "AC-01.4",
-    "AC-10.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 860
-  },
-  {
-   "id": "B79",
-   "descrizione": "Scheda del libro (bibliotecario): elenco copie con stato, a chi è in prestito e scadenza; le copie perse non contano tra le disponibili",
-   "requisiti": [
-    "AC-01.1",
-    "AC-01.5",
-    "AC-10.4",
-    "AC-14.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 877
-  },
-  {
-   "id": "B80",
-   "descrizione": "Scheda del libro (insegnante): prestiti di altre classi anonimi; nessun pulsante di gestione del catalogo",
-   "requisiti": [
-    "AC-10.3",
-    "AC-17.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 577
-  },
-  {
-   "id": "B81",
-   "descrizione": "Scheda: 'Persa' e 'Ritrovata' (con conferma); segnare persa una copia in prestito chiude il prestito",
-   "requisiti": [
-    "AC-14.4",
-    "AC-01.5",
-    "AC-10.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 4734
-  },
-  {
-   "id": "B82",
-   "descrizione": "Scheda: '🗑️' toglie una copia non in prestito (con conferma); se nel frattempo è stata prestata il database rifiuta con messaggio chiaro",
-   "requisiti": [
-    "AC-10.4",
-    "AC-14.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 1181
-  },
-  {
-   "id": "B83",
-   "descrizione": "Scheda: '🗑️ Togli il libro dal catalogo' con conferma; toglie copie e foto, torna al catalogo; rifiutato se una copia è in prestito",
-   "requisiti": [
-    "AC-10.4",
-    "AC-06.6"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 4782
-  },
-  {
-   "id": "B84",
-   "descrizione": "Scheda: '➕ Aggiungi una copia' (anche a un libro senza copie) aggiorna disponibilità ed elenco",
-   "requisiti": [
-    "AC-04.2",
-    "AC-10.4"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 500
-  },
-  {
-   "id": "B85",
-   "descrizione": "Prestito senza codice a barre: '📕 Cercalo per titolo' elenca tutti i libri con filtro; toccandone uno si fa il prestito; 'Non è nessuno di questi' riaccende la fotocamera",
-   "requisiti": [
-    "AC-14.7"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 621
-  },
-  {
-   "id": "B86",
-   "descrizione": "ISBN sconosciuto nel prestito: elenco dei soli libri senza codice; toccandone uno il codice viene collegato e si fa il prestito; la volta dopo è riconosciuto subito (prestito e riconsegna)",
-   "requisiti": [
-    "AC-14.8",
-    "AC-14.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 503
-  },
-  {
-   "id": "B87",
-   "descrizione": "collega_isbn: codice già usato da un altro libro o libro che ha già un codice → messaggi chiari, nessun prestito; nel database solo staff, solo ISBN-13",
-   "requisiti": [
-    "AC-14.9"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 670
-  },
-  {
-   "id": "B88",
-   "descrizione": "'📚 Lo prendo io': prestito a nome dell'insegnante (presta_a_me), poi si vede in Prestiti, nella scheda del libro, in 'I tuoi libri' e si riconsegna",
-   "requisiti": [
-    "AC-14.1",
-    "AC-14.2",
-    "AC-15.1",
-    "AC-15.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 765
-  },
-  {
-   "id": "B89",
-   "descrizione": "Prestiti degli adulti: l'insegnante vede solo i propri, chi cataloga li vede tutti con '👩‍🏫 nome'",
-   "requisiti": [
-    "AC-10.3",
-    "AC-15.3"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 554
-  },
-  {
-   "id": "B90",
-   "descrizione": "Prestito, passo 1: prima la classe del bambino, poi 'Lo prendo io', poi il link della tessera; la fotocamera si accende solo toccando il link",
-   "requisiti": [
-    "AC-14.1",
-    "AC-18.5"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 754
-  },
-  {
-   "id": "B91",
-   "descrizione": "Riconsegna senza scansione: 'Oppure scegli dai libri in prestito' con ricerca (titolo o chi ce l'ha) e pulsante ↩️ con etichetta",
-   "requisiti": [
-    "AC-15.1",
-    "AC-15.3",
-    "AC-18.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 1113
-  },
-  {
-   "id": "B92",
-   "descrizione": "Elenchi con un titolo lunghissimo (360 px): titolo al massimo su 2 righe, nessuna riga esce dallo schermo",
-   "requisiti": [
-    "AC-18.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 638
-  },
-  {
-   "id": "B93",
-   "descrizione": "Il sito carica vendor.js e app.js con '?v=…' (per aggiornare la cache) e funziona lo stesso",
-   "requisiti": [
-    "AC-19.1"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 148
-  },
-  {
-   "id": "B94",
-   "descrizione": "Scheda del libro su telefono (360 px): niente scorrimento di lato, pulsanti alti almeno 44 px, '🗑️' con etichetta",
-   "requisiti": [
-    "AC-18.1",
-    "AC-18.2"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 547
-  },
-  {
-   "id": "B71",
-   "descrizione": "Nessun errore nella console del browser durante tutte le prove",
-   "requisiti": [
-    "AC-18.7"
-   ],
-   "esito": "superata",
-   "dettaglio": "",
-   "ms": 0
-  }
- ]
+  "data": "2026-12-19T13:07:31.822Z",
+  "totale": 94,
+  "superate": 94,
+  "fallite": 0,
+  "prove": [
+    {
+      "id": "B01",
+      "descrizione": "Catalogo pubblico senza entrare: elenco compatto con titolo, autore, copie e stato; niente barra in basso",
+      "requisiti": [
+        "AC-01.1",
+        "AC-02.1",
+        "AC-10.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 225
+    },
+    {
+      "id": "B02",
+      "descrizione": "Ricerca per titolo e per autore mentre si scrive",
+      "requisiti": [
+        "AC-01.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1408
+    },
+    {
+      "id": "B03",
+      "descrizione": "Filtri età (Infanzia, Primaria, Medie), 'Disponibili' e 'Tutti'",
+      "requisiti": [
+        "AC-01.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 389
+    },
+    {
+      "id": "B04",
+      "descrizione": "Pallini di stato: C'è / In prestito / Non disponibile",
+      "requisiti": [
+        "AC-01.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 165
+    },
+    {
+      "id": "B05",
+      "descrizione": "Copertine nel catalogo: solo foto del nostro archivio, altrimenti segnaposto 📕; nessuna richiesta a Google/Open Library",
+      "requisiti": [
+        "AC-02.2",
+        "AC-02.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 662
+    },
+    {
+      "id": "B06",
+      "descrizione": "Visitatore: link all'area insegnanti; niente 'Entra con Google' (non configurato)",
+      "requisiti": [
+        "AC-09.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 279
+    },
+    {
+      "id": "B07",
+      "descrizione": "Accesso: email o password sbagliate → messaggio in italiano",
+      "requisiti": [
+        "AC-08.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 262
+    },
+    {
+      "id": "B08",
+      "descrizione": "Accesso con email non confermata → 'Prima conferma l'email…'",
+      "requisiti": [
+        "AC-08.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 267
+    },
+    {
+      "id": "B09",
+      "descrizione": "Accesso corretto (insegnante): torna al catalogo con saluto e barra in basso",
+      "requisiti": [
+        "AC-08.6",
+        "AC-18.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 305
+    },
+    {
+      "id": "B10",
+      "descrizione": "Registrazione: campi richiesti, email già registrata, password corta, conferma; codice giusto = insegnante attiva",
+      "requisiti": [
+        "AC-08.1",
+        "AC-08.3",
+        "AC-08.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 799
+    },
+    {
+      "id": "B11",
+      "descrizione": "Password dimenticata: manda il link, messaggio in italiano",
+      "requisiti": [
+        "AC-08.7"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 310
+    },
+    {
+      "id": "B12",
+      "descrizione": "Link di recupero: schermata 'Nuova password', salvataggio",
+      "requisiti": [
+        "AC-08.7"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 608
+    },
+    {
+      "id": "B13",
+      "descrizione": "Utente non attivo: schermata 'Codice della scuola', codice sbagliato e giusto",
+      "requisiti": [
+        "AC-08.4",
+        "AC-10.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 297
+    },
+    {
+      "id": "B14",
+      "descrizione": "Utente non attivo: 'Esci' riporta al catalogo pubblico",
+      "requisiti": [
+        "AC-08.8"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 185
+    },
+    {
+      "id": "B15",
+      "descrizione": "Barra in basso solo per lo staff, con Scansiona grande al centro",
+      "requisiti": [
+        "AC-10.1",
+        "AC-18.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 561
+    },
+    {
+      "id": "B16",
+      "descrizione": "Cataloga: ISBN valido trovato su Google Libri, scelta età, salvataggio, contatore, fotocamera riparte",
+      "requisiti": [
+        "AC-03.4",
+        "AC-03.7",
+        "AC-05.5",
+        "AC-07.3",
+        "AC-03.9"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 387
+    },
+    {
+      "id": "B17",
+      "descrizione": "Cataloga: ISBN non trovato → 'Scrivi tu titolo e autore', senza titolo non salva",
+      "requisiti": [
+        "AC-03.5",
+        "AC-03.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 393
+    },
+    {
+      "id": "B18",
+      "descrizione": "Cataloga: se Google non trova, usa Open Library",
+      "requisiti": [
+        "AC-03.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 245
+    },
+    {
+      "id": "B19",
+      "descrizione": "Cataloga: codice non ISBN e tessera QR → messaggi chiari",
+      "requisiti": [
+        "AC-03.2",
+        "AC-03.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 239
+    },
+    {
+      "id": "B20",
+      "descrizione": "Cataloga: ISBN-10 accettato e convertito in ISBN-13",
+      "requisiti": [
+        "AC-03.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 314
+    },
+    {
+      "id": "B21",
+      "descrizione": "Cataloga: libro già presente → diventa una copia in più (nessun doppione)",
+      "requisiti": [
+        "AC-04.1",
+        "AC-04.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 318
+    },
+    {
+      "id": "B22",
+      "descrizione": "Cataloga: pulsante '📸 Aggiungi foto della copertina' sotto il libro, anteprima, caricamento al salvataggio, poi si riparte",
+      "requisiti": [
+        "AC-06.1",
+        "AC-06.2",
+        "AC-06.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 524
+    },
+    {
+      "id": "B23",
+      "descrizione": "Foto rimpicciolita a massimo 300×450 (JPEG) prima del caricamento",
+      "requisiti": [
+        "AC-06.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 392
+    },
+    {
+      "id": "B24",
+      "descrizione": "Foto: se il caricamento fallisce, libro e copia salvati comunque con avviso",
+      "requisiti": [
+        "AC-06.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 404
+    },
+    {
+      "id": "B25",
+      "descrizione": "Libro già catalogato con copertina: pulsante '📸 Cambia foto della copertina'",
+      "requisiti": [
+        "AC-06.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 397
+    },
+    {
+      "id": "B26",
+      "descrizione": "Scheda del libro: il bibliotecario aggiunge/cambia la foto della copertina; l'insegnante no",
+      "requisiti": [
+        "AC-06.5",
+        "AC-06.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1252
+    },
+    {
+      "id": "B27",
+      "descrizione": "Libro senza codice: ricerca per titolo, risultato senza ISBN salvato senza ISBN",
+      "requisiti": [
+        "AC-05.1",
+        "AC-05.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 551
+    },
+    {
+      "id": "B28",
+      "descrizione": "Libro senza codice: risultato con ISBN segue il percorso della scansione",
+      "requisiti": [
+        "AC-05.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 426
+    },
+    {
+      "id": "B29",
+      "descrizione": "Libro senza codice: 'Non lo trovo: lo scrivo io' e 'Nessun risultato'",
+      "requisiti": [
+        "AC-05.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 434
+    },
+    {
+      "id": "B30",
+      "descrizione": "'⌨️ Scrivi il codice' a mano (con trattini)",
+      "requisiti": [
+        "AC-03.8"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 290
+    },
+    {
+      "id": "B31",
+      "descrizione": "Due persone salvano lo stesso ISBN nuovo: il secondo riceve 'Questo libro è già in catalogo'",
+      "requisiti": [
+        "AC-07.2",
+        "AC-04.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 311
+    },
+    {
+      "id": "B32",
+      "descrizione": "Insegnante: in Scansiona niente 'Cataloga', parte da Prestito",
+      "requisiti": [
+        "AC-10.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 209
+    },
+    {
+      "id": "B33",
+      "descrizione": "Tessere: crea classe con animale (animali già usati spenti), diventa 'Mia'",
+      "requisiti": [
+        "AC-12.1",
+        "AC-12.2",
+        "AC-12.3",
+        "AC-12.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 387
+    },
+    {
+      "id": "B34",
+      "descrizione": "Tessere: errori nella nuova classe (sezione, animale, classe doppia)",
+      "requisiti": [
+        "AC-12.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 4335
+    },
+    {
+      "id": "B35",
+      "descrizione": "Tessere: classe dell'infanzia senza numero di classe",
+      "requisiti": [
+        "AC-12.1",
+        "AC-12.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 320
+    },
+    {
+      "id": "B36",
+      "descrizione": "Tessere: 'Apri' solo per le proprie classi; '+ Mia' aggiunge la classe",
+      "requisiti": [
+        "AC-10.3",
+        "AC-12.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 280
+    },
+    {
+      "id": "B37",
+      "descrizione": "Tessere: nuovo bambino nella pagina della classe (numero successivo)",
+      "requisiti": [
+        "AC-13.1",
+        "AC-13.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 339
+    },
+    {
+      "id": "B38",
+      "descrizione": "Tessere: stampa (tutte e 'dal numero N'), QR con codice casuale",
+      "requisiti": [
+        "AC-13.4",
+        "AC-13.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 862
+    },
+    {
+      "id": "B39",
+      "descrizione": "Prestito dall'elenco della classe: scadenza mostrata (oggi + 21 giorni), 'Libri di…'",
+      "requisiti": [
+        "AC-14.1",
+        "AC-14.2",
+        "AC-14.6",
+        "AC-10.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 459
+    },
+    {
+      "id": "B40",
+      "descrizione": "Prestito: 'Nuovo bambino' dall'elenco con promemoria per il registro",
+      "requisiti": [
+        "AC-13.2",
+        "AC-13.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 241
+    },
+    {
+      "id": "B41",
+      "descrizione": "Prestito con il QR della tessera: il database sceglie la prima copia libera",
+      "requisiti": [
+        "AC-14.1",
+        "AC-14.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 275
+    },
+    {
+      "id": "B42",
+      "descrizione": "Prestito: tessera di un'altra classe (insegnante) rifiutata",
+      "requisiti": [
+        "AC-10.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 220
+    },
+    {
+      "id": "B43",
+      "descrizione": "Prestito: libro prima della tessera / libro non catalogato (e nessun libro senza codice) / codice non valido",
+      "requisiti": [
+        "AC-14.3",
+        "AC-14.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1599
+    },
+    {
+      "id": "B44",
+      "descrizione": "Prestito: tutte le copie fuori → messaggio; copia persa non prestata",
+      "requisiti": [
+        "AC-14.3",
+        "AC-14.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1705
+    },
+    {
+      "id": "B45",
+      "descrizione": "Prestito (insegnante): unica copia in prestito a un'altra classe → messaggio chiaro",
+      "requisiti": [
+        "AC-14.4",
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 268
+    },
+    {
+      "id": "B51",
+      "descrizione": "Prestiti in corso (bibliotecario): tutti, ordinati per scadenza, ritardi in evidenza",
+      "requisiti": [
+        "AC-15.3",
+        "AC-15.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 223
+    },
+    {
+      "id": "B52",
+      "descrizione": "Prestito scaduto ieri: alle 10 di mattina deve risultare 'In ritardo di 1 giorno'",
+      "requisiti": [
+        "AC-15.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 212
+    },
+    {
+      "id": "B54",
+      "descrizione": "Prestiti: con un solo libro la frase è al singolare ('1 libro in prestito')",
+      "requisiti": [
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 210
+    },
+    {
+      "id": "B55",
+      "descrizione": "Altro: cambio del nome, privacy, Esci",
+      "requisiti": [
+        "AC-11.5",
+        "AC-17.3",
+        "AC-08.8"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 408
+    },
+    {
+      "id": "B56",
+      "descrizione": "Impostazioni e Utenti: solo per l'amministratore",
+      "requisiti": [
+        "AC-10.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 592
+    },
+    {
+      "id": "B57",
+      "descrizione": "Impostazioni: codice di meno di 8 caratteri rifiutato, salvataggio, il vecchio codice non vale più",
+      "requisiti": [
+        "AC-11.3",
+        "AC-11.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 586
+    },
+    {
+      "id": "B58",
+      "descrizione": "Impostazioni: 'Email degli amministratori designati' salvate (una per riga), chi si registra con quella email diventa amministratore",
+      "requisiti": [
+        "AC-08.5",
+        "AC-11.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 516
+    },
+    {
+      "id": "B59",
+      "descrizione": "Utenti e ruoli: cambio ruolo, disattivazione, l'admin non può togliersi i poteri",
+      "requisiti": [
+        "AC-11.1",
+        "AC-11.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 335
+    },
+    {
+      "id": "B60",
+      "descrizione": "Fine anno: 'Passa in 5ª' con conferma; ultimo anno 'Chiudi la classe' libera l'animale; infanzia senza",
+      "requisiti": [
+        "AC-16.1",
+        "AC-16.2",
+        "AC-16.3",
+        "AC-16.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 476
+    },
+    {
+      "id": "B61",
+      "descrizione": "Aprire direttamente index.html#scansiona e #tessere (staff): niente pagina bianca",
+      "requisiti": [
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 779
+    },
+    {
+      "id": "B62",
+      "descrizione": "Nuovi messaggi: copia appena prestata da altri / sessione scaduta",
+      "requisiti": [
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 500
+    },
+    {
+      "id": "B63",
+      "descrizione": "Telefono 360 px: nessuna pagina scorre di lato",
+      "requisiti": [
+        "AC-18.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1192
+    },
+    {
+      "id": "B64",
+      "descrizione": "Pulsanti e campi alti almeno 44 px; pulsanti con sola icona hanno un'etichetta",
+      "requisiti": [
+        "AC-18.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 348
+    },
+    {
+      "id": "B65",
+      "descrizione": "Tablet/computer: il catalogo si dispone su più colonne",
+      "requisiti": [
+        "AC-18.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 149
+    },
+    {
+      "id": "B66",
+      "descrizione": "Caratteri Fredoka e Nunito dal sito, nessuna richiesta a Google Fonts",
+      "requisiti": [
+        "AC-18.4",
+        "AC-17.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 158
+    },
+    {
+      "id": "B67",
+      "descrizione": "Visitatore: dal database chiede solo il catalogo (niente prestiti, tessere, classi, utenti)",
+      "requisiti": [
+        "AC-01.4",
+        "AC-17.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 143
+    },
+    {
+      "id": "B68",
+      "descrizione": "Catalogo con più di 1000 libri: li carica tutti a blocchi e la ricerca trova anche gli ultimi",
+      "requisiti": [
+        "AC-01.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 632
+    },
+    {
+      "id": "B69",
+      "descrizione": "Database irraggiungibile: messaggio comprensibile, non pagina bianca",
+      "requisiti": [
+        "AC-19.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 128
+    },
+    {
+      "id": "B70",
+      "descrizione": "Database: i bambini non hanno colonne con dati personali; ruolo/attivo non modificabili direttamente",
+      "requisiti": [
+        "AC-17.1",
+        "AC-10.7",
+        "AC-13.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1
+    },
+    {
+      "id": "B72",
+      "descrizione": "Errore di rete nel caricare profilo/classi: schermata 'Niente collegamento' con 'Riprova'",
+      "requisiti": [
+        "AC-19.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 379
+    },
+    {
+      "id": "B73",
+      "descrizione": "Link dell'email scaduto (error_description nell'indirizzo): avviso comprensibile",
+      "requisiti": [
+        "AC-08.2",
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 711
+    },
+    {
+      "id": "B74",
+      "descrizione": "Pulizia di fine anno (solo admin): conferma, poi 'Fatto: tolti N prestiti vecchi e M tessere.'",
+      "requisiti": [
+        "AC-17.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 495
+    },
+    {
+      "id": "B75",
+      "descrizione": "Doppio tocco su un pulsante: l'azione parte una volta sola",
+      "requisiti": [
+        "AC-13.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 844
+    },
+    {
+      "id": "B76",
+      "descrizione": "Google Libri non risponde: dopo circa 7 secondi si passa avanti (niente attesa infinita)",
+      "requisiti": [
+        "AC-03.4",
+        "AC-03.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 7532
+    },
+    {
+      "id": "B77",
+      "descrizione": "Codice della scuola lungo (16 caratteri, permesso dalle impostazioni): si può scrivere in registrazione e nella schermata del codice",
+      "requisiti": [
+        "AC-08.3",
+        "AC-08.4",
+        "AC-11.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 919
+    },
+    {
+      "id": "B78",
+      "descrizione": "Scheda del libro (visitatore): ogni libro del catalogo si tocca e apre la scheda con copertina grande, titolo, autore e disponibilità, senza copie; ricaricando su #libro si torna al catalogo",
+      "requisiti": [
+        "AC-01.1",
+        "AC-01.4",
+        "AC-10.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 860
+    },
+    {
+      "id": "B79",
+      "descrizione": "Scheda del libro (bibliotecario): elenco copie con stato, a chi è in prestito e scadenza; le copie perse non contano tra le disponibili",
+      "requisiti": [
+        "AC-01.1",
+        "AC-01.5",
+        "AC-10.4",
+        "AC-14.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 877
+    },
+    {
+      "id": "B80",
+      "descrizione": "Scheda del libro (insegnante): prestiti di altre classi anonimi; nessun pulsante di gestione del catalogo",
+      "requisiti": [
+        "AC-10.3",
+        "AC-17.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 577
+    },
+    {
+      "id": "B81",
+      "descrizione": "Scheda: 'Persa' e 'Ritrovata' (con conferma); segnare persa una copia in prestito chiude il prestito",
+      "requisiti": [
+        "AC-14.4",
+        "AC-01.5",
+        "AC-10.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 4734
+    },
+    {
+      "id": "B82",
+      "descrizione": "Scheda: '🗑️' toglie una copia non in prestito (con conferma); se nel frattempo è stata prestata il database rifiuta con messaggio chiaro",
+      "requisiti": [
+        "AC-10.4",
+        "AC-14.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1181
+    },
+    {
+      "id": "B83",
+      "descrizione": "Scheda: '🗑️ Togli il libro dal catalogo' con conferma; toglie copie e foto, torna al catalogo; rifiutato se una copia è in prestito",
+      "requisiti": [
+        "AC-10.4",
+        "AC-06.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 4782
+    },
+    {
+      "id": "B84",
+      "descrizione": "Scheda: '➕ Aggiungi una copia' (anche a un libro senza copie) aggiorna disponibilità ed elenco",
+      "requisiti": [
+        "AC-04.2",
+        "AC-10.4"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 500
+    },
+    {
+      "id": "B85",
+      "descrizione": "Prestito senza codice a barre: '📕 Cercalo per titolo' elenca tutti i libri con filtro; toccandone uno si fa il prestito; 'Non è nessuno di questi' riaccende la fotocamera",
+      "requisiti": [
+        "AC-14.7"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 621
+    },
+    {
+      "id": "B86",
+      "descrizione": "ISBN sconosciuto nel prestito: elenco dei soli libri senza codice; toccandone uno il codice viene collegato e si fa il prestito; la volta dopo è riconosciuto subito (prestito e riconsegna)",
+      "requisiti": [
+        "AC-14.8",
+        "AC-14.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 503
+    },
+    {
+      "id": "B87",
+      "descrizione": "collega_isbn: codice già usato da un altro libro o libro che ha già un codice → messaggi chiari, nessun prestito; nel database solo staff, solo ISBN-13",
+      "requisiti": [
+        "AC-14.9"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 670
+    },
+    {
+      "id": "B88",
+      "descrizione": "'📚 Lo prendo io': prestito a nome dell'insegnante (presta_a_me), poi si vede in Prestiti, nella scheda del libro, in 'I tuoi libri' e si riconsegna",
+      "requisiti": [
+        "AC-14.1",
+        "AC-14.2",
+        "AC-15.1",
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 765
+    },
+    {
+      "id": "B90",
+      "descrizione": "Prestito, passo 1: prima la classe del bambino, poi 'Lo prendo io', poi il link della tessera; la fotocamera si accende solo toccando il link",
+      "requisiti": [
+        "AC-14.1",
+        "AC-18.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 754
+    },
+    {
+      "id": "B92",
+      "descrizione": "Elenchi con un titolo lunghissimo (360 px): titolo al massimo su 2 righe, nessuna riga esce dallo schermo",
+      "requisiti": [
+        "AC-18.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 638
+    },
+    {
+      "id": "B93",
+      "descrizione": "Il sito carica vendor.js e app.js con '?v=…' (per aggiornare la cache) e funziona lo stesso",
+      "requisiti": [
+        "AC-19.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 148
+    },
+    {
+      "id": "B94",
+      "descrizione": "Scheda del libro su telefono (360 px): niente scorrimento di lato, pulsanti alti almeno 44 px, '🗑️' con etichetta",
+      "requisiti": [
+        "AC-18.1",
+        "AC-18.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 547
+    },
+    {
+      "id": "B71",
+      "descrizione": "Nessun errore nella console del browser durante tutte le prove",
+      "requisiti": [
+        "AC-18.7"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 0
+    },
+    {
+      "id": "B47",
+      "descrizione": "Un libro con un solo prestito aperto si riconsegna subito",
+      "requisiti": [
+        "AC-15.1"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 457,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And \"Pinocchio\" è in prestito solo a \"Volpe 1 · 4A\"",
+        "When apre la riconsegna",
+        "And scansiona il codice a barre di \"Pinocchio\"",
+        "Then vede \"✅ Riconsegnato: Pinocchio. Inquadra il prossimo!\"",
+        "And il prestito di \"Pinocchio\" a \"Volpe 1 · 4A\" risulta chiuso"
+      ]
+    },
+    {
+      "id": "B48",
+      "descrizione": "Un libro in prestito a più bambini chiede chi lo sta riportando",
+      "requisiti": [
+        "AC-15.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 461,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And \"Matilde\" è in prestito a \"Volpe 1 · 4A\"",
+        "And \"Matilde\" è in prestito a \"Gufo 1 · 2B\"",
+        "When apre la riconsegna",
+        "And scansiona il codice a barre di \"Matilde\"",
+        "Then vede \"chi lo sta riportando?\"",
+        "And può scegliere solo tra \"Volpe 1 · 4A\" e \"Gufo 1 · 2B\"",
+        "When sceglie \"Gufo 1\"",
+        "Then vede \"✅ Riconsegnato: Matilde\"",
+        "And il prestito di \"Matilde\" a \"Gufo 1 · 2B\" risulta chiuso",
+        "And il prestito di \"Matilde\" a \"Volpe 1 · 4A\" risulta ancora aperto"
+      ]
+    },
+    {
+      "id": "B49",
+      "descrizione": "L'insegnante non vede i prestiti delle classi che non sono sue",
+      "requisiti": [
+        "AC-10.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 373,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And \"Il Gruffalò\" è in prestito solo a \"Gufo 1 · 2B\"",
+        "And la classe \"2B\" non è una sua classe",
+        "When apre la riconsegna",
+        "And scansiona il codice a barre di \"Il Gruffalò\"",
+        "Then vede '\"Il Gruffalò\" non risulta in prestito (o non a una tua classe).'"
+      ]
+    },
+    {
+      "id": "B50",
+      "descrizione": "Inquadrando la tessera si aprono i libri del bambino",
+      "requisiti": [
+        "AC-15.5"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 395,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And \"Matilde\" è in prestito a \"Volpe 1 · 4A\"",
+        "When apre la riconsegna",
+        "And inquadra la tessera di \"Volpe 1 · 4A\"",
+        "Then vede \"Libri di Volpe 1\"",
+        "And nell'elenco c'è \"Matilde\""
+      ]
+    },
+    {
+      "id": "B46",
+      "descrizione": "Il catalogo si aggiorna dopo il prestito e dopo la riconsegna",
+      "requisiti": [
+        "AC-01.5",
+        "AC-14.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 891,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And \"Diario di una schiappa\" non è in prestito a nessuno",
+        "When presta \"Diario di una schiappa\" a \"Volpe 2 · 4A\" con la tessera",
+        "Then nel catalogo \"Diario di una schiappa\" risulta \"In prestito\"",
+        "When apre i libri di \"Volpe 2 · 4A\" dalla pagina Tessere",
+        "And tocca la riconsegna di \"Diario di una schiappa\"",
+        "Then compare l'avviso \"Riconsegnato!\"",
+        "And vede \"Nessun libro in prestito.\"",
+        "And nel catalogo \"Diario di una schiappa\" risulta \"C'è\""
+      ]
+    },
+    {
+      "id": "B53",
+      "descrizione": "Nei prestiti in corso l'insegnante vede solo le sue classi e riconsegna dalla lista",
+      "requisiti": [
+        "AC-15.3",
+        "AC-10.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 322,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "When apre la pagina \"Prestiti\"",
+        "Then il riepilogo dice \"2 libri in prestito\"",
+        "And l'elenco dei prestiti mostra in ordine \"Matilde\" e \"Pinocchio\"",
+        "When tocca \"Riconsegnato\" sulla riga di \"Pinocchio\"",
+        "Then compare l'avviso \"Riconsegnato!\"",
+        "And l'elenco dei prestiti ha 1 riga"
+      ]
+    },
+    {
+      "id": "B89",
+      "descrizione": "I prestiti degli adulti li vede solo chi ha preso il libro o chi cataloga",
+      "requisiti": [
+        "AC-10.3",
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1044,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given \"Pinocchio\" è in prestito all'adulto \"Bruno Biblio\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "When apre la pagina \"Prestiti\"",
+        "Then il riepilogo dice \"2 libri in prestito\"",
+        "And non vede \"Bruno Biblio\"",
+        "When apre la riconsegna",
+        "Then l'elenco dei prestiti ha 2 righe",
+        "And non vede \"Bruno Biblio\"",
+        "When l'utente \"bibliotecario\" entra nell'app",
+        "And apre la pagina \"Prestiti\"",
+        "Then vede \"5 libri in prestito\"",
+        "And la riga di \"Pinocchio\" con \"Bruno Biblio\" mostra \"👩‍🏫 Bruno Biblio\""
+      ]
+    },
+    {
+      "id": "B91",
+      "descrizione": "Riconsegna senza scansione, scegliendo dall'elenco con la ricerca",
+      "requisiti": [
+        "AC-15.1",
+        "AC-15.3",
+        "AC-18.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 1039,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And ci sono 4 prestiti aperti",
+        "When apre la riconsegna",
+        "Then vede \"Inquadra il codice a barre del libro\"",
+        "And vede \"Oppure scegli dai libri in prestito\"",
+        "And l'elenco dei prestiti ha 4 righe",
+        "When cerca \"gufo\" tra i libri in prestito",
+        "Then l'elenco dei prestiti mostra solo \"Il Gruffalò\" e \"Matilde\"",
+        "When cerca \"pinocchio\" tra i libri in prestito",
+        "Then l'elenco dei prestiti ha 1 riga",
+        "When svuota la ricerca",
+        "Then l'elenco dei prestiti ha 4 righe",
+        "When tocca il pulsante \"Riconsegna: Il Gruffalò\"",
+        "Then vede \"✅ Riconsegnato: Il Gruffalò.\"",
+        "And l'elenco dei prestiti ha 3 righe",
+        "And il prestito di \"Il Gruffalò\" a \"Gufo 1 · 2B\" risulta chiuso"
+      ]
+    }
+  ]
 }

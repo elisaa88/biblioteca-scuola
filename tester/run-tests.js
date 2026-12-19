@@ -761,56 +761,6 @@ prova("B45", "Prestito (insegnante): unica copia in prestito a un'altra classe �
   assert(/Tutte le copie di questo libro risultano in prestito/.test(t), "Messaggio: " + t);
 });
 
-prova("B46", "Disponibili nel catalogo: cala dopo il prestito e torna su dopo la riconsegna (da 'Libri di…')", ["AC-01.5", "AC-14.6"], async () => {
-  const p = await apri({ user: "ins", hash: "scansiona" });
-  await scanPoi(p, "BIBLIO:z8d2p4w6n3bb");
-  await scan(p, ISBN_DIARIO); await vedo(p, "✅ Prestito registrato");
-  await tab(p, "Catalogo"); await libriVisibili(p);
-  await p.locator(".book", { hasText: "Diario" }).locator(".badge", { hasText: "In prestito" }).waitFor();
-  await tab(p, "Tessere"); await p.locator(".item", { hasText: "Volpe · 4A" }).getByRole("button", { name: "Apri" }).click();
-  await p.locator(".kids .kid", { hasText: "Volpe 2" }).click();
-  const r = p.locator(".list .item", { hasText: "Diario" }); await r.waitFor();
-  await r.locator("button").click(); await toast(p, "Riconsegnato!");
-  await vedo(p, "Nessun libro in prestito.");
-  await tab(p, "Catalogo");
-  await p.locator(".book", { hasText: "Diario" }).locator(".badge", { hasText: "C'è" }).waitFor();
-});
-
-prova("B47", "Riconsegna: un solo prestito aperto → chiuso subito", ["AC-15.1"], async () => {
-  const p = await apri({ user: "bib", hash: "scansiona" });
-  await p.locator(".seg button", { hasText: "Riconsegna" }).click();
-  await scan(p, ISBN_PINOCCHIO, 1);
-  await vedo(p, "✅ Riconsegnato: Pinocchio. Inquadra il prossimo!");
-  assert((await db(p, "prestiti")).find(x => x.id === 31).restituito_il, "Prestito non chiuso");
-});
-
-prova("B48", "Riconsegna: libro in prestito a più bambini → chiede chi lo riporta", ["AC-15.2"], async () => {
-  const p = await apri({ user: "bib", hash: "scansiona" });
-  await p.locator(".seg button", { hasText: "Riconsegna" }).click();
-  await scan(p, ISBN_MATILDA, 1);
-  await vedo(p, "chi lo sta riportando?");
-  const sc = await p.locator("button.item").allTextContents();
-  assert(sc.length === 2 && sc.some(x => x.includes("Volpe 1 · 4A")) && sc.some(x => x.includes("Gufo 1 · 2B")), "Scelte: " + sc);
-  await p.locator("button.item", { hasText: "Gufo 1" }).click();
-  await vedo(p, "✅ Riconsegnato: Matilde");
-  const pr = await db(p, "prestiti"); assert(pr.find(x => x.id === 34).restituito_il && !pr.find(x => x.id === 33).restituito_il, "Chiuso il prestito sbagliato");
-});
-
-prova("B49", "Riconsegna (insegnante): libro in prestito a un'altra classe non visibile", ["AC-10.3"], async () => {
-  const p = await apri({ user: "ins", hash: "scansiona" });
-  await p.locator(".seg button", { hasText: "Riconsegna" }).click();
-  await scan(p, ISBN_GRUFFALO, 0);
-  await vedo(p, "\"Il Gruffalò\" non risulta in prestito (o non a una tua classe).");
-});
-
-prova("B50", "Riconsegna: inquadrando una tessera si apre il bambino con i suoi libri", ["AC-15.5"], async () => {
-  const p = await apri({ user: "ins", hash: "scansiona" });
-  await p.locator(".seg button", { hasText: "Riconsegna" }).click();
-  await scan(p, "BIBLIO:q7f3k9x2m1aa", 0);
-  await vedo(p, "Libri di Volpe 1");
-  await p.locator(".list .item", { hasText: "Matilde" }).waitFor();
-});
-
 prova("B51", "Prestiti in corso (bibliotecario): tutti, ordinati per scadenza, ritardi in evidenza", ["AC-15.3", "AC-15.4"], async () => {
   const p = await apri({ user: "bib" }); await tab(p, "Prestiti");
   await vedo(p, "4 libri in prestito · 1 in ritardo");
@@ -831,18 +781,6 @@ prova("B52", "Prestito scaduto ieri: alle 10 di mattina deve risultare 'In ritar
   assert(/In ritardo di 1 giorno/.test(m), "Scaduto ieri, ore 10: l'app scrive «" + m.replace(/.*?(Da riportare.*|In ritardo.*)/, "$1").replace("↩️", "") + "»");
   const info = await p.locator("p[role=status]").textContent();
   assert(/2 in ritardo/.test(info), "Contatore ritardi: " + info);
-});
-
-prova("B53", "Prestiti in corso (insegnante): solo le sue classi; riconsegna dalla lista", ["AC-15.3", "AC-10.3"], async () => {
-  const p = await apri({ user: "ins" }); await tab(p, "Prestiti");
-  await vedo(p, "libri in prestito");
-  const t = await p.locator(".list .item b").allTextContents();
-  assert(t.join() === "Matilde,Pinocchio", "L'insegnante vede: " + t);
-  const info = await p.locator("p[role=status]").textContent();
-  assert(info === "2 libri in prestito", "Totale: " + info);
-  await p.locator(".list .item", { hasText: "Pinocchio" }).getByRole("button", { name: "Riconsegnato" }).click();
-  await toast(p, "Riconsegnato!");
-  assert(await p.locator(".list .item").count() === 1, "Riga non tolta");
 });
 
 prova("B54", "Prestiti: con un solo libro la frase è al singolare ('1 libro in prestito')", ["AC-18.5"], async () => {
@@ -1319,16 +1257,6 @@ prova("B88", "'📚 Lo prendo io': prestito a nome dell'insegnante (presta_a_me)
   assert((await db(p, "prestiti")).find(x => x.id === pr.id).restituito_il, "Prestito non chiuso");
 });
 
-prova("B89", "Prestiti degli adulti: l'insegnante vede solo i propri, chi cataloga li vede tutti con '👩‍🏫 nome'", ["AC-10.3", "AC-15.3"], async () => {
-  const seed = s => { s.prestiti.push({ id: 35, copia: 22, bambino: null, per_adulto: true, adulto: "u-bib", adulto_nome: "Bruno Biblio", insegnante: "u-bib", prestato_il: "2026-12-15T09:00:00Z", scadenza: giorno(14), restituito_il: null }); };
-  const i = await apri({ user: "ins", seed }); await tab(i, "Prestiti"); await vedo(i, "libri in prestito");
-  assert((await i.locator("p[role=status]").textContent()) === "2 libri in prestito" && await i.getByText("Bruno Biblio").count() === 0, "L'insegnante vede il prestito di un'altra persona");
-  await tab(i, "Scansiona"); await i.locator(".seg button", { hasText: "Riconsegna" }).click(); await i.locator(".list .item").first().waitFor();
-  assert(await i.getByText("Bruno Biblio").count() === 0, "In Riconsegna l'insegnante vede il prestito di un'altra persona");
-  const b = await apri({ user: "bib", seed }); await tab(b, "Prestiti"); await vedo(b, "5 libri in prestito");
-  assert((await b.locator(".list .item", { hasText: "Bruno Biblio" }).textContent()).includes("👩‍🏫 Bruno Biblio"), "Il bibliotecario non vede il prestito adulto");
-});
-
 prova("B90", "Prestito, passo 1: prima la classe del bambino, poi 'Lo prendo io', poi il link della tessera; la fotocamera si accende solo toccando il link", ["AC-14.1", "AC-18.5"], async () => {
   const p = await apri({ user: "ins", hash: "scansiona" });
   await vedo(p, "1 · Chi prende il libro?"); await vedo(p, "Scegli la classe del bambino");
@@ -1341,28 +1269,6 @@ prova("B90", "Prestito, passo 1: prima la classe del bambino, poi 'Lo prendo io'
   await p.getByRole("button", { name: "🎫 Il bambino ha la tessera? Scansionala" }).click();
   await p.locator(".cam").waitFor(); await p.waitForFunction(() => !!window.__scanCb);
   assert(await p.getByRole("button", { name: "🎫 Il bambino ha la tessera? Scansionala" }).count() === 0, "Il link resta dopo averlo toccato");
-});
-
-prova("B91", "Riconsegna senza scansione: 'Oppure scegli dai libri in prestito' con ricerca (titolo o chi ce l'ha) e pulsante ↩️ con etichetta", ["AC-15.1", "AC-15.3", "AC-18.2"], async () => {
-  const p = await apri({ user: "bib", hash: "scansiona" });
-  await p.locator(".seg button", { hasText: "Riconsegna" }).click();
-  await vedo(p, "Inquadra il codice a barre del libro"); await vedo(p, "Oppure scegli dai libri in prestito");
-  const voci = p.locator(".list .item"); await voci.first().waitFor();
-  assert(await voci.count() === 4, "Prestiti aperti nell'elenco: " + await voci.count());
-  await p.getByLabel("Cerca tra i libri in prestito").fill("gufo");
-  await p.waitForFunction(() => document.querySelectorAll(".list .item").length === 2, null, { timeout: 2000 });
-  const t = await voci.locator("b").allTextContents(); assert(t.sort().join() === "Il Gruffalò,Matilde", "Cerca 'gufo': " + t);
-  await p.getByLabel("Cerca tra i libri in prestito").fill("pinocchio");
-  await p.waitForFunction(() => document.querySelectorAll(".list .item").length === 1, null, { timeout: 2000 });
-  await p.getByLabel("Cerca tra i libri in prestito").fill("");
-  await p.waitForFunction(() => document.querySelectorAll(".list .item").length === 4, null, { timeout: 2000 });
-  await p.getByRole("button", { name: "Riconsegna: Il Gruffalò" }).click();
-  await vedo(p, "✅ Riconsegnato: Il Gruffalò.");
-  await p.waitForFunction(() => document.querySelectorAll(".list .item").length === 3, null, { timeout: 3000 });
-  assert((await db(p, "prestiti")).find(x => x.id === 32).restituito_il, "Prestito non chiuso");
-  const i = await apri({ user: "ins", hash: "scansiona" });
-  await i.locator(".seg button", { hasText: "Riconsegna" }).click(); await i.locator(".list .item").first().waitFor();
-  assert(await i.locator(".list .item").count() === 2, "L'insegnante vede " + await i.locator(".list .item").count() + " prestiti (attesi 2: solo le sue classi)");
 });
 
 prova("B92", "Elenchi con un titolo lunghissimo (360 px): titolo al massimo su 2 righe, nessuna riga esce dallo schermo", ["AC-18.1"], async () => {
@@ -1418,11 +1324,16 @@ prova("B71", "Nessun errore nella console del browser durante tutte le prove", [
   assert(!esterne.length, "Richieste a siti non previsti: " + esterne.slice(0, 5).join(", "));
 });
 
-/* ---------- esecuzione ---------- */
-(async () => {
-  const srv = await avviaServer();
-  BASE = "http://127.0.0.1:" + srv.address().port;
-  browser = await chromium.launch();
+/* ---------- strumenti usati anche dalle prove Cucumber (tester/steps) ---------- */
+let server;
+async function avvia() { server = await avviaServer(); BASE = "http://127.0.0.1:" + server.address().port; browser = await chromium.launch(); }
+async function ferma() { if (browser) await browser.close(); if (server) server.close(); }
+module.exports = { avvia, ferma, apri, assert, vedo, toast, scan, scanPoi, gen, db, tab, libriVisibili, giorno, consoleErrori, esterne,
+  impostaProva: id => { provaCorrente = id; } };
+
+/* ---------- esecuzione (solo se lanciato direttamente: node tester/run-tests.js) ---------- */
+if (require.main === module) (async () => {
+  await avvia(); const srv = server;
   const risultati = [];
   for (const p of PROVE) {
     if (SOLO && !SOLO.includes(p.id) && p.id !== "B71") continue;

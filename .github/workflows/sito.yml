@@ -7,7 +7,7 @@ name: Prove e pubblicazione del sito
 on:
   push:
     branches: [main]
-    paths: ["sito/**", "tester/**", ".github/workflows/sito.yml"]
+    paths: ["sito/**", "tester/**", ".github/workflows/sito.yml", "cucumber.js", "package.json", "package-lock.json"]
   workflow_dispatch:
   schedule:
     - cron: "17 1 * * *"   # ogni notte (verso le 2-3 in Italia): giro completo
@@ -27,9 +27,9 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Installa Playwright e Chromium
+      - name: Installa Playwright, Cucumber e Chromium
         run: |
-          npm install --no-save --no-package-lock playwright@1.63.0
+          npm ci
           npx playwright install --with-deps chromium
       - name: Scegli le batterie da far girare
         run: |
@@ -43,7 +43,9 @@ jobs:
       - name: Fai girare le prove
         id: prove
         continue-on-error: true
-        run: node tester/run-tests.js | tee tester/risultato.txt
+        run: |
+          node tester/run-tests.js | tee tester/risultato.txt
+          node tester/esegui-bdd.js | tee -a tester/risultato.txt
       - name: Crea la dashboard
         id: esito
         if: always()

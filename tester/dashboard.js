@@ -116,6 +116,12 @@ td.ms{white-space:nowrap;color:var(--muted);text-align:right}
 .blist li{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line);align-items:flex-start}
 .blist li:first-child{border-top:0}
 .blist .bid{font-weight:800;white-space:nowrap;min-width:3.2em}
+.gk{margin-top:6px}
+.gk summary{font-size:.8rem}
+.gk ol{list-style:none;margin:6px 0 0;padding:8px 10px;background:#F7F6FC;border-radius:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;line-height:1.5;overflow-wrap:anywhere}
+.gk li{padding:0;border:0;display:block}
+.gk .kw{font-weight:800;color:var(--violet)}
+.gk .kw.and{padding-left:1.2em}
 select{border:2px solid var(--line);border-radius:14px;padding:9px 12px;font:inherit;background:#fff;min-height:40px}
 details summary{cursor:pointer;font-weight:800;color:var(--violet)}
 @media (max-width:640px){td.req,th.req,td.ms,th.ms{display:none}}
@@ -177,6 +183,15 @@ tiles.forEach(function (t, i) {
   if (i === 1) { var b = el("div", { class: "bar", role: "img", "aria-label": pct + "% superate" }); b.append(el("i", { style: "width:" + pct + "%;background:var(--good)" }), el("i", { style: "flex:1;background:" + (R.fallite ? "var(--bad)" : "var(--line)") })); box.append(b); }
   T.append(box);
 });
+// scenario Gherkin di una prova BDD (Cucumber)
+function gherkin(p, aperto) {
+  if (!p.gherkin || !p.gherkin.length) return null;
+  var ol = el("ol");
+  p.gherkin.forEach(function (r) { var k = r.split(" ")[0]; ol.append(el("li", null, [el("span", { class: "kw" + (/^(And|But)$/.test(k) ? " and" : "") }, k), " " + r.slice(k.length + 1)])); });
+  var d = el("details", { class: "gk" }, [el("summary", null, "🥒 Scenario Gherkin" + (p.feature ? " · " + p.feature : "")), ol]);
+  if (aperto) d.open = true;
+  return d;
+}
 // batterie
 (function () {
   var I = D.imp || {}, PB = D.perBatteria || {};
@@ -197,6 +212,7 @@ tiles.forEach(function (t, i) {
         .forEach(function (p) {
           var ok = p.esito === "superata", d = el("div", null, p.descrizione);
           if (!ok && p.dettaglio) d.append(el("span", { class: "det" }, "→ " + p.dettaglio));
+          var g = gherkin(p, !ok); if (g) d.append(g);
           lista.append(el("li", null, [el("span", null, ok ? "✅" : "❌"), el("span", { class: "bid" }, p.id), d]));
         });
       if (!lista.children.length) lista.append(el("li", null, b.eseguita ? "Nessuna prova." : "Saltata in questo giro: nessuna prova eseguita."));
@@ -262,7 +278,9 @@ function disegna() {
     var ok = p.esito === "superata";
     var desc = el("td", null, p.descrizione);
     if (!ok && p.dettaglio) desc.append(el("span", { class: "det" }, "→ " + p.dettaglio));
-    righe.append(el("tr", null, [el("td", null, el("span", { class: "esito " + (ok ? "ok" : "ko") }, ok ? "✅ OK" : "❌ No")), el("td", { class: "id" }, p.fumo ? [p.id, el("br"), el("span", { class: "small muted", title: "prova fumo: gira sempre" }, "💨 fumo")] : p.id), desc, el("td", { class: "req" }, (p.requisiti || []).join(", ")), el("td", { class: "ms" }, sec(p.ms || 0))]));
+    var g = gherkin(p, false); if (g) desc.append(g);
+    var tagId = [p.id]; if (p.fumo) tagId.push(el("br"), el("span", { class: "small muted", title: "prova fumo: gira sempre" }, "💨 fumo")); if (p.tipo === "bdd") tagId.push(el("br"), el("span", { class: "small muted", title: "prova BDD scritta in Gherkin (Cucumber)" }, "🥒 BDD"));
+    righe.append(el("tr", null, [el("td", null, el("span", { class: "esito " + (ok ? "ok" : "ko") }, ok ? "✅ OK" : "❌ No")), el("td", { class: "id" }, tagId), desc, el("td", { class: "req" }, (p.requisiti || []).join(", ")), el("td", { class: "ms" }, sec(p.ms || 0))]));
   });
   cont.textContent = vis.length + (vis.length === 1 ? " prova" : " prove");
 }

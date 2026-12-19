@@ -1,0 +1,14 @@
+{
+  "name": "biblioteca-scuola",
+  "private": true,
+  "description": "App della biblioteca di scuola: prove automatiche (Playwright) e BDD (Cucumber + Gherkin)",
+  "scripts": {
+    "test": "node tester/run-tests.js && node tester/esegui-bdd.js",
+    "test:e2e": "node tester/run-tests.js",
+    "test:bdd": "node tester/esegui-bdd.js"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "13.3.0",
+    "playwright": "1.63.0"
+  }
+}

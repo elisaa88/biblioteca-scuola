@@ -453,6 +453,38 @@
    "batterie": "*"
   },
   {
+   "percorso": "tester/features/riconsegna.feature",
+   "batterie": [
+    "riconsegna"
+   ]
+  },
+  {
+   "percorso": "tester/steps/riconsegna.steps.js",
+   "batterie": [
+    "riconsegna"
+   ]
+  },
+  {
+   "percorso": "tester/steps/",
+   "batterie": "*"
+  },
+  {
+   "percorso": "tester/esegui-bdd.js",
+   "batterie": "*"
+  },
+  {
+   "percorso": "cucumber.js",
+   "batterie": "*"
+  },
+  {
+   "percorso": "package.json",
+   "batterie": "*"
+  },
+  {
+   "percorso": "package-lock.json",
+   "batterie": "*"
+  },
+  {
    "percorso": "tester/dashboard.js",
    "batterie": []
   }
