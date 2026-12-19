@@ -10,6 +10,8 @@ Rispondi in italiano semplice: quante prove, quante superate, e per ogni prova f
 - La batteria ↩️ Riconsegna è scritta in Gherkin (parole chiave in inglese, frasi in italiano):
   `tester/features/riconsegna.feature`, passi in `tester/steps/` (`mondo.js` = World e hook, `comuni.steps.js`, `riconsegna.steps.js`).
 - Ogni scenario ha il tag del numero di prova (@B47), i criteri (@AC-15.1) ed eventualmente @fumo.
+- Un solo When per scenario (una sola azione): la preparazione va nei Given al passato ("ha aperto la riconsegna"),
+  i controlli nei Then. Più casi della stessa azione = Scenario Outline con Examples.
 - Si lanciano con `node tester/esegui-bdd.js` (tutte) o `node tester/esegui-bdd.js B47,B48` (solo alcune);
   i risultati finiscono in `tester/risultati.json` insieme alle prove classiche (`node tester/run-tests.js`).
 - Le nuove prove della Riconsegna vanno scritte come scenari Gherkin, non in run-tests.js.

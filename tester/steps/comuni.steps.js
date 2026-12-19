@@ -6,7 +6,9 @@ const T = require("../run-tests.js");
 Given("l'utente {string} è entrato nell'app", function (ruolo) { this.entra(ruolo); });
 When("l'utente {string} entra nell'app", async function (ruolo) { this.entra(ruolo); await this.p(); });
 
-When("apre la pagina {string}", async function (nome) { await T.tab(await this.p(), nome); });
+async function apriPagina(nome) { await T.tab(await this.p(), nome); }
+When("apre la pagina {string}", apriPagina);
+Given("ha aperto la pagina {string}", apriPagina);
 When("tocca il pulsante {string}", async function (nome) { await (await this.p()).getByRole("button", { name: nome }).click(); });
 
 Then("vede {string}", async function (testo) { await T.vedo(await this.p(), testo); });

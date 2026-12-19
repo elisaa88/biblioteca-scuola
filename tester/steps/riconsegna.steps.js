@@ -67,19 +67,42 @@ Given("{string} è in prestito all'adulto {string}", function (titolo, nome) {
   });
 });
 
+// aggiunge un prestito a un bambino PRIMA che l'app si apra
+Given("{string} è stato prestato a {string}", function (titolo, nome) {
+  if (this.pagina) throw new Error("Questo passo va prima di aprire l'app");
+  this.semi.push(s => {
+    const l = s.libri.find(x => x.titolo === titolo), b = s.bambini.find(x => nomeBambino(s, x) === nome);
+    if (!l || !b) throw new Error("Libro o bambino non trovati: " + titolo + " / " + nome);
+    const occupate = s.prestiti.filter(p => !p.restituito_il).map(p => p.copia);
+    const copia = s.copie.find(c => c.libro === l.id && c.stato === "ok" && !occupate.includes(c.id));
+    if (!copia) throw new Error("Nessuna copia libera di «" + titolo + "»");
+    s.prestiti.push({ id: 900 + s.prestiti.length, copia: copia.id, bambino: b.id, insegnante: "u-ins",
+      prestato_il: "2026-12-15T09:00:00Z", scadenza: T.giorno(14), restituito_il: null });
+  });
+});
+
 /* ---------- When: le azioni ---------- */
-When("apre la riconsegna", async function () {
+async function apriRiconsegna() {
   const p = await this.p();
   const bottone = p.locator(".seg button", { hasText: "Riconsegna" });
   if (!(await bottone.count())) { await T.tab(p, "Scansiona"); await bottone.waitFor(); }
   const g = await p.evaluate(() => window.__scanGen || 0);
   await bottone.click();
   await p.waitForFunction(g => (window.__scanGen || 0) > g && !!window.__scanCb, g, { timeout: 5000 });
-});
-When("scansiona il codice a barre di {string}", async function (titolo) {
+}
+async function scansionaLibro(titolo) {
   const isbn = libro(await dati(this), titolo).isbn;
   T.assert(isbn, "«" + titolo + "» non ha il codice a barre");
   await T.scan(await this.p(), isbn);
+}
+// stessa azione come When (l'azione dello scenario) o come Given al passato (preparazione)
+When("apre la riconsegna", apriRiconsegna);
+Given("ha aperto la riconsegna", apriRiconsegna);
+When("scansiona il codice a barre di {string}", scansionaLibro);
+Given("ha scansionato il codice a barre di {string}", async function (titolo) {
+  const p = await this.p();
+  await scansionaLibro.call(this, titolo);
+  await p.locator("button.item").first().waitFor({ timeout: 5000 }).catch(() => {});
 });
 When("inquadra la tessera di {string}", async function (nome) {
   const b = bambino(await dati(this), nome);
@@ -93,13 +116,15 @@ When("presta {string} a {string} con la tessera", async function (titolo, nome) 
   await T.scan(p, libro(d, titolo).isbn);
   await T.vedo(p, "✅ Prestito registrato");
 });
-When("apre i libri di {string} dalla pagina Tessere", async function (nome) {
+async function libriDelBambino(nome) {
   const [bimbo, classe] = nome.split(" · "), animale = bimbo.replace(/ \d+$/, "");
   const p = await this.p();
   await T.tab(p, "Tessere");
   await p.locator(".item", { hasText: animale + " · " + classe }).getByRole("button", { name: "Apri" }).click();
   await p.locator(".kids .kid", { hasText: bimbo }).click();
-});
+}
+When("apre i libri di {string} dalla pagina Tessere", libriDelBambino);
+Given("ha aperto i libri di {string} dalla pagina Tessere", libriDelBambino);
 When("tocca la riconsegna di {string}", async function (titolo) {
   const r = (await this.p()).locator(".list .item", { hasText: titolo });
   await r.waitFor(); await r.locator("button").click();

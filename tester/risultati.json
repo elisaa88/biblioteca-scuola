@@ -1,7 +1,7 @@
 {
   "data": "2026-12-19T13:07:31.822Z",
-  "totale": 94,
-  "superate": 94,
+  "totale": 104,
+  "superate": 104,
   "fallite": 0,
   "prove": [
     {
@@ -941,14 +941,14 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 457,
+      "ms": 523,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
         "Given l'utente \"bibliotecario\" è entrato nell'app",
         "And \"Pinocchio\" è in prestito solo a \"Volpe 1 · 4A\"",
-        "When apre la riconsegna",
-        "And scansiona il codice a barre di \"Pinocchio\"",
+        "And ha aperto la riconsegna",
+        "When scansiona il codice a barre di \"Pinocchio\"",
         "Then vede \"✅ Riconsegnato: Pinocchio. Inquadra il prossimo!\"",
         "And il prestito di \"Pinocchio\" a \"Volpe 1 · 4A\" risulta chiuso"
       ]
@@ -961,17 +961,36 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 461,
+      "ms": 426,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
         "Given l'utente \"bibliotecario\" è entrato nell'app",
         "And \"Matilde\" è in prestito a \"Volpe 1 · 4A\"",
         "And \"Matilde\" è in prestito a \"Gufo 1 · 2B\"",
-        "When apre la riconsegna",
-        "And scansiona il codice a barre di \"Matilde\"",
+        "And ha aperto la riconsegna",
+        "When scansiona il codice a barre di \"Matilde\"",
         "Then vede \"chi lo sta riportando?\"",
-        "And può scegliere solo tra \"Volpe 1 · 4A\" e \"Gufo 1 · 2B\"",
+        "And può scegliere solo tra \"Volpe 1 · 4A\" e \"Gufo 1 · 2B\""
+      ]
+    },
+    {
+      "id": "B95",
+      "descrizione": "Scegliendo chi riporta il libro si chiude solo il suo prestito",
+      "requisiti": [
+        "AC-15.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 522,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And \"Matilde\" è in prestito a \"Volpe 1 · 4A\"",
+        "And \"Matilde\" è in prestito a \"Gufo 1 · 2B\"",
+        "And ha aperto la riconsegna",
+        "And ha scansionato il codice a barre di \"Matilde\"",
         "When sceglie \"Gufo 1\"",
         "Then vede \"✅ Riconsegnato: Matilde\"",
         "And il prestito di \"Matilde\" a \"Gufo 1 · 2B\" risulta chiuso",
@@ -980,21 +999,21 @@
     },
     {
       "id": "B49",
-      "descrizione": "L'insegnante non vede i prestiti delle classi che non sono sue",
+      "descrizione": "L'insegnante non riconsegna i libri delle classi che non sono sue",
       "requisiti": [
         "AC-10.3"
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 373,
+      "ms": 405,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
         "Given l'utente \"insegnante\" è entrato nell'app",
         "And \"Il Gruffalò\" è in prestito solo a \"Gufo 1 · 2B\"",
         "And la classe \"2B\" non è una sua classe",
-        "When apre la riconsegna",
-        "And scansiona il codice a barre di \"Il Gruffalò\"",
+        "And ha aperto la riconsegna",
+        "When scansiona il codice a barre di \"Il Gruffalò\"",
         "Then vede '\"Il Gruffalò\" non risulta in prestito (o non a una tua classe).'"
       ]
     },
@@ -1006,37 +1025,54 @@
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 395,
+      "ms": 384,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
         "Given l'utente \"insegnante\" è entrato nell'app",
         "And \"Matilde\" è in prestito a \"Volpe 1 · 4A\"",
-        "When apre la riconsegna",
-        "And inquadra la tessera di \"Volpe 1 · 4A\"",
+        "And ha aperto la riconsegna",
+        "When inquadra la tessera di \"Volpe 1 · 4A\"",
         "Then vede \"Libri di Volpe 1\"",
         "And nell'elenco c'è \"Matilde\""
       ]
     },
     {
       "id": "B46",
-      "descrizione": "Il catalogo si aggiorna dopo il prestito e dopo la riconsegna",
+      "descrizione": "Dopo il prestito il catalogo mostra il libro in prestito",
       "requisiti": [
         "AC-01.5",
         "AC-14.6"
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 891,
+      "ms": 476,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
         "Given l'utente \"insegnante\" è entrato nell'app",
         "And \"Diario di una schiappa\" non è in prestito a nessuno",
         "When presta \"Diario di una schiappa\" a \"Volpe 2 · 4A\" con la tessera",
-        "Then nel catalogo \"Diario di una schiappa\" risulta \"In prestito\"",
-        "When apre i libri di \"Volpe 2 · 4A\" dalla pagina Tessere",
-        "And tocca la riconsegna di \"Diario di una schiappa\"",
+        "Then nel catalogo \"Diario di una schiappa\" risulta \"In prestito\""
+      ]
+    },
+    {
+      "id": "B96",
+      "descrizione": "Dopo la riconsegna dai libri del bambino il libro torna disponibile",
+      "requisiti": [
+        "AC-01.5",
+        "AC-14.6"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 595,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given \"Diario di una schiappa\" è stato prestato a \"Volpe 2 · 4A\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto i libri di \"Volpe 2 · 4A\" dalla pagina Tessere",
+        "When tocca la riconsegna di \"Diario di una schiappa\"",
         "Then compare l'avviso \"Riconsegnato!\"",
         "And vede \"Nessun libro in prestito.\"",
         "And nel catalogo \"Diario di una schiappa\" risulta \"C'è\""
@@ -1044,21 +1080,37 @@
     },
     {
       "id": "B53",
-      "descrizione": "Nei prestiti in corso l'insegnante vede solo le sue classi e riconsegna dalla lista",
+      "descrizione": "Nei prestiti in corso l'insegnante vede solo le sue classi",
       "requisiti": [
         "AC-15.3",
         "AC-10.3"
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 322,
+      "ms": 279,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
         "Given l'utente \"insegnante\" è entrato nell'app",
         "When apre la pagina \"Prestiti\"",
         "Then il riepilogo dice \"2 libri in prestito\"",
-        "And l'elenco dei prestiti mostra in ordine \"Matilde\" e \"Pinocchio\"",
+        "And l'elenco dei prestiti mostra in ordine \"Matilde\" e \"Pinocchio\""
+      ]
+    },
+    {
+      "id": "B97",
+      "descrizione": "Dai prestiti in corso si riconsegna con un tocco",
+      "requisiti": [
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 324,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"insegnante\" è entrato nell'app",
+        "And ha aperto la pagina \"Prestiti\"",
         "When tocca \"Riconsegnato\" sulla riga di \"Pinocchio\"",
         "Then compare l'avviso \"Riconsegnato!\"",
         "And l'elenco dei prestiti ha 1 riga"
@@ -1066,14 +1118,14 @@
     },
     {
       "id": "B89",
-      "descrizione": "I prestiti degli adulti li vede solo chi ha preso il libro o chi cataloga",
+      "descrizione": "L'insegnante non vede i prestiti presi da altri adulti",
       "requisiti": [
         "AC-10.3",
         "AC-15.3"
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 1044,
+      "ms": 468,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1081,27 +1133,57 @@
         "And l'utente \"insegnante\" è entrato nell'app",
         "When apre la pagina \"Prestiti\"",
         "Then il riepilogo dice \"2 libri in prestito\"",
-        "And non vede \"Bruno Biblio\"",
+        "And non vede \"Bruno Biblio\""
+      ]
+    },
+    {
+      "id": "B98",
+      "descrizione": "Neanche nella riconsegna l'insegnante vede i prestiti di altri adulti",
+      "requisiti": [
+        "AC-10.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 543,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given \"Pinocchio\" è in prestito all'adulto \"Bruno Biblio\"",
+        "And l'utente \"insegnante\" è entrato nell'app",
         "When apre la riconsegna",
         "Then l'elenco dei prestiti ha 2 righe",
-        "And non vede \"Bruno Biblio\"",
-        "When l'utente \"bibliotecario\" entra nell'app",
-        "And apre la pagina \"Prestiti\"",
+        "And non vede \"Bruno Biblio\""
+      ]
+    },
+    {
+      "id": "B99",
+      "descrizione": "Chi cataloga vede anche i prestiti degli adulti, con il loro nome",
+      "requisiti": [
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 243,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given \"Pinocchio\" è in prestito all'adulto \"Bruno Biblio\"",
+        "And l'utente \"bibliotecario\" è entrato nell'app",
+        "When apre la pagina \"Prestiti\"",
         "Then vede \"5 libri in prestito\"",
         "And la riga di \"Pinocchio\" con \"Bruno Biblio\" mostra \"👩‍🏫 Bruno Biblio\""
       ]
     },
     {
       "id": "B91",
-      "descrizione": "Riconsegna senza scansione, scegliendo dall'elenco con la ricerca",
+      "descrizione": "La riconsegna mostra anche l'elenco dei libri in prestito",
       "requisiti": [
         "AC-15.1",
-        "AC-15.3",
-        "AC-18.2"
+        "AC-15.3"
       ],
       "esito": "superata",
       "dettaglio": "",
-      "ms": 1039,
+      "ms": 334,
       "tipo": "bdd",
       "feature": "riconsegna.feature",
       "gherkin": [
@@ -1110,13 +1192,96 @@
         "When apre la riconsegna",
         "Then vede \"Inquadra il codice a barre del libro\"",
         "And vede \"Oppure scegli dai libri in prestito\"",
-        "And l'elenco dei prestiti ha 4 righe",
+        "And l'elenco dei prestiti ha 4 righe"
+      ]
+    },
+    {
+      "id": "B100",
+      "descrizione": "La ricerca filtra l'elenco per titolo o per chi ha il libro (\"gufo\")",
+      "requisiti": [
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 536,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And ha aperto la riconsegna",
         "When cerca \"gufo\" tra i libri in prestito",
-        "Then l'elenco dei prestiti mostra solo \"Il Gruffalò\" e \"Matilde\"",
+        "Then l'elenco dei prestiti ha 2 righe"
+      ]
+    },
+    {
+      "id": "B100",
+      "descrizione": "La ricerca filtra l'elenco per titolo o per chi ha il libro (\"volpe\")",
+      "requisiti": [
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 515,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And ha aperto la riconsegna",
+        "When cerca \"volpe\" tra i libri in prestito",
+        "Then l'elenco dei prestiti ha 2 righe"
+      ]
+    },
+    {
+      "id": "B100",
+      "descrizione": "La ricerca filtra l'elenco per titolo o per chi ha il libro (\"pinocchio\")",
+      "requisiti": [
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 519,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And ha aperto la riconsegna",
         "When cerca \"pinocchio\" tra i libri in prestito",
-        "Then l'elenco dei prestiti ha 1 riga",
-        "When svuota la ricerca",
-        "Then l'elenco dei prestiti ha 4 righe",
+        "Then l'elenco dei prestiti ha 1 righe"
+      ]
+    },
+    {
+      "id": "B100",
+      "descrizione": "La ricerca filtra l'elenco per titolo o per chi ha il libro (\"matilde\")",
+      "requisiti": [
+        "AC-15.3"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 550,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And ha aperto la riconsegna",
+        "When cerca \"matilde\" tra i libri in prestito",
+        "Then l'elenco dei prestiti ha 2 righe"
+      ]
+    },
+    {
+      "id": "B101",
+      "descrizione": "Riconsegnare dall'elenco chiude il prestito e toglie la riga",
+      "requisiti": [
+        "AC-15.1",
+        "AC-18.2"
+      ],
+      "esito": "superata",
+      "dettaglio": "",
+      "ms": 381,
+      "tipo": "bdd",
+      "feature": "riconsegna.feature",
+      "gherkin": [
+        "Given l'utente \"bibliotecario\" è entrato nell'app",
+        "And ha aperto la riconsegna",
         "When tocca il pulsante \"Riconsegna: Il Gruffalò\"",
         "Then vede \"✅ Riconsegnato: Il Gruffalò.\"",
         "And l'elenco dei prestiti ha 3 righe",

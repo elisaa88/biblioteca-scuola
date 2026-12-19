@@ -336,6 +336,31 @@
   "B94": [
    "interfaccia",
    "catalogo"
+  ],
+  "B95": [
+   "riconsegna"
+  ],
+  "B96": [
+   "catalogo",
+   "riconsegna"
+  ],
+  "B97": [
+   "prestiti",
+   "riconsegna"
+  ],
+  "B98": [
+   "prestiti",
+   "riconsegna"
+  ],
+  "B99": [
+   "prestiti",
+   "riconsegna"
+  ],
+  "B100": [
+   "riconsegna"
+  ],
+  "B101": [
+   "riconsegna"
   ]
  },
  "codice": {
