@@ -761,6 +761,7 @@
     var res = h("div", { class: "stack", "aria-live": "polite" });
     var adulto = !!S.opts.adulto;
     if (!bimbo && !adulto) {
+      if (S.opts.fatto) p.appendChild(h("p", { class: "msg ok" }, S.opts.fatto));
       p.appendChild(h("p", { class: "sec" }, "1 · Chi prende il libro?"));
       p.appendChild(h("button", { class: "btn s w", type: "button", onclick: function () { vai("scansiona", { modo: "presta", adulto: true }); } }, "📚 Lo prendo io (insegnante)"));
       p.appendChild(scanner("Inquadra il QR della tessera", async function (t) {
@@ -792,9 +793,9 @@
       var r = adulto ? await sb.rpc("presta_a_me", { libro_id: libro.id }) : await sb.rpc("presta_libro", { libro_id: libro.id, bambino_id: bimbo.id });
       if (r.error) throw r.error;
       catalogoCache = null;
-      clear(res);
-      res.appendChild(h("p", { class: "msg ok" }, "✅ Prestito registrato: " + libro.titolo + ". Da riportare entro il " + data(r.data.scadenza) + "."));
-      libriDi();
+      // prestito fatto: si torna all'inizio ("Chi prende il libro?") con la conferma in evidenza
+      vai("scansiona", { modo: "presta", fatto: "✅ Prestito registrato: \"" + libro.titolo + "\" a " + (adulto ? "👩‍🏫 " + (S.profilo.nome || "te") : animale(c.animale).e + " " + codiceBimbo(bimbo, c)) + ". Da riportare entro il " + data(r.data.scadenza) + "." });
+      toast("Prestito registrato!");
     }
     // libro catalogato senza codice a barre (es. cercato per titolo): lo si sceglie dall'elenco e gli si dà il codice
     async function senzaCodice(isbn) {
