@@ -850,7 +850,7 @@
   function pannelloRendi() {
     var p = h("div", { class: "stack" });
     var res = h("div", { class: "stack", "aria-live": "polite" });
-    var cam = scanner("Inquadra il codice del libro (o la tessera)", async function (t) {
+    var cam = scanner("Inquadra il codice a barre del libro", async function (t) {
       clear(res);
       var b = await bimboDaCodice(t);
       if (b) return vai("scansiona", { modo: "presta", bimbo: b });
@@ -864,7 +864,7 @@
       async function rendi(x) {
         var q = await sb.rpc("restituisci", { copia_id: x.copia });
         if (q.error) return toast(errMsg(q.error));
-        catalogoCache = null; clear(res); res.appendChild(h("p", { class: "msg ok" }, "✅ Riconsegnato: " + l.data.titolo + ". Inquadra il prossimo!"));
+        catalogoCache = null; clear(res); res.appendChild(h("p", { class: "msg ok" }, "✅ Riconsegnato: " + l.data.titolo + ". Inquadra il prossimo!")); elenco();
       }
       if (lista.length === 1) return rendi(lista[0]);
       res.appendChild(h("p", { class: "small muted" }, "Questo libro è in prestito a più persone: chi lo sta riportando?"));
@@ -874,6 +874,36 @@
       });
     });
     p.appendChild(cam); p.appendChild(res);
+    // oppure dall'elenco dei libri in prestito (utile per i libri senza codice a barre)
+    var filtro = h("input", { class: "i", type: "search", placeholder: "Cerca il titolo o chi ce l'ha…", "aria-label": "Cerca tra i libri in prestito" });
+    var lista = h("div", { class: "list" });
+    var dati = [];
+    p.appendChild(h("p", { class: "sec" }, "Oppure scegli dai libri in prestito"));
+    p.appendChild(filtro); p.appendChild(lista);
+    function mostra() {
+      clear(lista);
+      var q = filtro.value.trim().toLowerCase();
+      var vis = dati.filter(function (x) { var lib = x.copie && x.copie.libri || {}; return !q || (lib.titolo + " " + chiHa(x)).toLowerCase().indexOf(q) >= 0; });
+      if (!vis.length) lista.appendChild(h("p", { class: "small muted" }, dati.length ? "Nessun libro trovato." : "Nessun libro in prestito" + (cataloga() ? "." : " nelle tue classi.")));
+      vis.slice(0, 50).forEach(function (x) {
+        var lib = x.copie && x.copie.libri || {};
+        lista.appendChild(h("div", { class: "item" }, copertina(lib, "mini"),
+          h("div", { class: "grow" }, h("b", null, lib.titolo || "?"), h("span", { class: "small muted", style: "display:block" }, chiHa(x)), statoPrestito(x)),
+          h("button", { class: "btn s", type: "button", "aria-label": "Riconsegnato: " + (lib.titolo || ""), onclick: async function () {
+            var q = await sb.rpc("restituisci", { copia_id: x.copia }); if (q.error) throw q.error;
+            catalogoCache = null; clear(res); res.appendChild(h("p", { class: "msg ok" }, "✅ Riconsegnato: " + (lib.titolo || "libro") + "."));
+            toast("Riconsegnato!"); window.scrollTo(0, 0); elenco();
+          } }, "↩️ Riconsegna")));
+      });
+    }
+    async function elenco() {
+      var r = await sb.from("prestiti").select("id,scadenza,copia,bambino,per_adulto,adulto_nome,bambini(numero,classe),copie(numero,libri(id,titolo,copertina))").is("restituito_il", null).order("scadenza");
+      if (r.error) { clear(lista); return lista.appendChild(h("p", { class: "msg no" }, errMsg(r.error))); }
+      dati = r.data || []; mostra();
+    }
+    var attesa = null;
+    filtro.addEventListener("input", function () { clearTimeout(attesa); attesa = setTimeout(mostra, 200); });
+    elenco();
     return p;
   }
 
