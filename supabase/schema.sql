@@ -481,3 +481,58 @@ revoke all on function public.togli_copia(bigint) from anon, authenticated, publ
 revoke all on function public.togli_libro(bigint) from anon, authenticated, public;
 grant execute on function public.togli_copia(bigint) to authenticated;
 grant execute on function public.togli_libro(bigint) to authenticated;
+
+-- ============================================================
+-- prestiti_insegnanti: "Lo prendo io" (prestito a nome dell'insegnante)
+-- ============================================================
+alter table public.prestiti alter column bambino drop not null;
+alter table public.prestiti add column if not exists per_adulto boolean not null default false;
+alter table public.prestiti add column if not exists adulto uuid references public.profili(id) on delete set null;
+alter table public.prestiti add column if not exists adulto_nome text;
+alter table public.prestiti drop constraint if exists prestiti_chi;
+alter table public.prestiti add constraint prestiti_chi check ((per_adulto and bambino is null) or (not per_adulto and bambino is not null));
+create index if not exists prestiti_adulto on public.prestiti (adulto);
+
+drop policy if exists pre_leggi on public.prestiti;
+create policy pre_leggi on public.prestiti for select using (
+  (select public.sono_staff()) and (
+    (per_adulto and (adulto = (select auth.uid()) or (select public.posso_catalogare())))
+    or (not per_adulto and public.mia_classe((select b.classe from public.bambini b where b.id = prestiti.bambino)))
+  ));
+
+create or replace function public.presta_a_me(libro_id bigint) returns public.prestiti
+language plpgsql security definer set search_path = public as $$
+declare cp bigint; p public.prestiti; nome text;
+begin
+  if not public.sono_staff() then raise exception 'Non hai i permessi'; end if;
+  select coalesce(nullif(trim(pr.nome), ''), 'Insegnante') into nome from public.profili pr where pr.id = auth.uid();
+  perform pg_advisory_xact_lock(libro_id);
+  select c.id into cp from public.copie c
+   where c.libro = libro_id and c.stato = 'ok'
+     and not exists (select 1 from public.prestiti x where x.copia = c.id and x.restituito_il is null)
+   order by c.numero limit 1;
+  if cp is null then raise exception 'Tutte le copie di questo libro sono in prestito'; end if;
+  insert into public.prestiti (copia, bambino, per_adulto, adulto, adulto_nome, insegnante, scadenza)
+  values (cp, null, true, auth.uid(), nome, auth.uid(), current_date + (select giorni_prestito from public.impostazioni where id = 1))
+  returning * into p;
+  return p;
+end $$;
+revoke all on function public.presta_a_me(bigint) from anon, authenticated, public;
+grant execute on function public.presta_a_me(bigint) to authenticated;
+
+drop function if exists public.copie_libro(bigint);
+create function public.copie_libro(libro_id bigint)
+returns table(copia bigint, numero int, stato text, in_prestito boolean, scadenza date, bambino_numero int, classe bigint, adulto_nome text)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.numero, c.stato, p.id is not null, p.scadenza,
+    case when p.id is not null and not p.per_adulto and public.mia_classe(b.classe) then b.numero end,
+    case when p.id is not null and not p.per_adulto and public.mia_classe(b.classe) then b.classe end,
+    case when p.per_adulto then coalesce(p.adulto_nome, 'Insegnante') end
+  from public.copie c
+  left join public.prestiti p on p.copia = c.id and p.restituito_il is null
+  left join public.bambini b on b.id = p.bambino
+  where c.libro = libro_id and public.sono_staff()
+  order by c.numero
+$$;
+revoke all on function public.copie_libro(bigint) from anon, authenticated, public;
+grant execute on function public.copie_libro(bigint) to authenticated;
