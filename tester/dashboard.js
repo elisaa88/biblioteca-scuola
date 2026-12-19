@@ -109,6 +109,13 @@ td.ms{white-space:nowrap;color:var(--muted);text-align:right}
 .bt b{font-family:Fredoka,Nunito,sans-serif;font-size:1rem}
 .bt.salt{background:#F4F2FA;color:var(--muted);border-style:dashed}
 .bt[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.bw.open{grid-column:1/-1}
+.bw .bt{width:100%}
+.bt .apri{font-size:.78rem;color:var(--violet);font-weight:800}
+.blist{list-style:none;margin:8px 0 0;padding:0;border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.blist li{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line);align-items:flex-start}
+.blist li:first-child{border-top:0}
+.blist .bid{font-weight:800;white-space:nowrap;min-width:3.2em}
 select{border:2px solid var(--line);border-radius:14px;padding:9px 12px;font:inherit;background:#fff;min-height:40px}
 details summary{cursor:pointer;font-weight:800;color:var(--violet)}
 @media (max-width:640px){td.req,th.req,td.ms,th.ms{display:none}}
@@ -178,9 +185,26 @@ tiles.forEach(function (t, i) {
   Object.keys(PB).forEach(function (k) {
     var b = PB[k];
     var stato = !b.eseguita ? "⏭️ non toccata, saltata" : b.fallite ? "❌ " + b.fallite + " fallite su " + b.totale : "✅ " + b.totale + " superate";
-    var bt = el("button", { class: "bt" + (b.eseguita ? "" : " salt"), type: "button", "aria-pressed": "false", "data-b": k }, [el("b", null, b.nome), el("span", { class: "small" }, stato)]);
-    bt.addEventListener("click", function () { sel.value = sel.value === k ? "" : k; aggiornaBatt(); disegna(); document.getElementById("righe").scrollIntoView({ behavior: "smooth", block: "start" }); });
-    box.append(bt);
+    var bt = el("button", { class: "bt" + (b.eseguita ? "" : " salt"), type: "button", "aria-expanded": "false", "aria-pressed": "false", "data-b": k }, [el("b", null, b.nome), el("span", { class: "small" }, stato), el("span", { class: "apri" }, "▾ Mostra le prove")]);
+    var wrap = el("div", { class: "bw" }, bt);
+    bt.addEventListener("click", function () {
+      var aperta = wrap.classList.contains("open");
+      box.querySelectorAll(".bw.open").forEach(function (w) { w.classList.remove("open"); var x = w.querySelector(".blist"); if (x) x.remove(); w.querySelector(".bt").setAttribute("aria-expanded", "false"); w.querySelector(".apri").textContent = "▾ Mostra le prove"; });
+      if (aperta) return;
+      var lista = el("ul", { class: "blist" });
+      R.prove.filter(function (p) { return (p.batterie || []).indexOf(k) >= 0; })
+        .sort(function (a, c) { return (a.esito === "superata") - (c.esito === "superata"); })
+        .forEach(function (p) {
+          var ok = p.esito === "superata", d = el("div", null, p.descrizione);
+          if (!ok && p.dettaglio) d.append(el("span", { class: "det" }, "→ " + p.dettaglio));
+          lista.append(el("li", null, [el("span", null, ok ? "✅" : "❌"), el("span", { class: "bid" }, p.id), d]));
+        });
+      if (!lista.children.length) lista.append(el("li", null, b.eseguita ? "Nessuna prova." : "Saltata in questo giro: nessuna prova eseguita."));
+      wrap.classList.add("open"); wrap.append(lista);
+      bt.setAttribute("aria-expanded", "true"); wrap.querySelector(".apri").textContent = "▴ Chiudi";
+      wrap.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    box.append(wrap);
     sel.append(el("option", { value: k }, b.nome));
   });
   var ul = document.getElementById("motivi");
