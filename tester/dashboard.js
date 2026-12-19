@@ -1,10 +1,14 @@
 // Crea la dashboard delle prove automatiche (cartella di uscita: sito/prove).
-// Uso: node tester/dashboard.js <risultati.json> <storia-precedente.json|-> <cartella-uscita> [commit] [link-esecuzione]
-// Nessuna dipendenza: legge i risultati di run-tests.js e aggiunge questa esecuzione allo storico (ultime 60).
+// Uso: node tester/dashboard.js <risultati.json> <storia-precedente.json|-> <cartella-uscita> [commit] [link-esecuzione] [impatto.json]
+// Nessuna dipendenza: legge i risultati di run-tests.js e aggiunge questa esecuzione allo storico (ultimi 7 giorni).
 const fs = require("fs");
 const path = require("path");
 
-const [risFile, storiaFile, outDir, commit = "", runUrl = ""] = process.argv.slice(2);
+const [risFile, storiaFile, outDir, commit = "", runUrl = "", impFile = ""] = process.argv.slice(2);
+let conf = { batterie: {}, prove: {}, fumo: [] };
+try { conf = JSON.parse(fs.readFileSync(path.join(__dirname, "batterie.json"), "utf8")); } catch (e) {}
+let imp = { tutte: true, batterie: Object.keys(conf.batterie), motivi: [] };
+try { if (impFile) imp = JSON.parse(fs.readFileSync(impFile, "utf8")); } catch (e) {}
 const ris = JSON.parse(fs.readFileSync(risFile, "utf8"));
 let storia = [];
 try { if (storiaFile && storiaFile !== "-") storia = JSON.parse(fs.readFileSync(storiaFile, "utf8")); } catch (e) { storia = []; }
@@ -13,8 +17,23 @@ if (!Array.isArray(storia)) storia = [];
 const durata = ris.prove.reduce((a, p) => a + (p.ms || 0), 0);
 const requisiti = new Set(), reqKo = new Set();
 ris.prove.forEach(p => (p.requisiti || []).forEach(r => { requisiti.add(r); if (p.esito !== "superata") reqKo.add(r); }));
-const voce = { data: ris.data, commit: commit.slice(0, 7), run: runUrl, totale: ris.totale, superate: ris.superate, fallite: ris.fallite, ms: durata };
-storia = storia.filter(s => s && s.data !== voce.data).concat([voce]).slice(-60);
+const voce = { data: ris.data, commit: commit.slice(0, 7), run: runUrl, totale: ris.totale, superate: ris.superate, fallite: ris.fallite, ms: durata, completo: !!imp.tutte, batterie: imp.batterie };
+// esito per batteria
+const perBatteria = {};
+Object.keys(conf.batterie).forEach(b => {
+  const prove = ris.prove.filter(p => (conf.prove[p.id] || []).includes(b));
+  // "eseguita" guardando le prove che hanno girato davvero (le fumo girano sempre e non contano)
+  const vere = prove.filter(p => !(conf.fumo || []).includes(p.id));
+  perBatteria[b] = { nome: conf.batterie[b].nome, eseguita: vere.length > 0 || (imp.tutte && prove.length > 0), totale: prove.length, fallite: prove.filter(p => p.esito !== "superata").length };
+});
+// giro completo se hanno girato tutte le prove previste
+const fatte = new Set(ris.prove.map(p => p.id));
+if (Object.keys(conf.prove).length && Object.keys(conf.prove).every(id => fatte.has(id))) imp.tutte = true;
+voce.completo = !!imp.tutte;
+ris.prove.forEach(p => { p.batterie = conf.prove[p.id] || []; p.fumo = (conf.fumo || []).includes(p.id); });
+// lo storico tiene solo le esecuzioni degli ultimi 7 giorni: le più vecchie si cancellano da sole
+const SETTE_GIORNI = 7 * 24 * 3600 * 1000, adesso = Date.parse(ris.data) || Date.now();
+storia = storia.filter(s => s && s.data !== voce.data && adesso - Date.parse(s.data) < SETTE_GIORNI).concat([voce]).slice(-200);
 
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, "storia.json"), JSON.stringify(storia, null, 1));
@@ -31,11 +50,12 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const righe = ris.prove.filter(p => p.esito !== "superata").map(p => `| ❌ ${p.id} | ${p.descrizione.replace(/\|/g, "/")} | ${(p.dettaglio || "").replace(/\|/g, "/").slice(0, 200)} |`);
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
     `## ${okTutto ? "✅" : "❌"} Prove: ${ris.superate} superate su ${ris.totale}\n\n` +
+    (imp.tutte ? "Giro **completo**: tutte le batterie.\n\n" : "Giro **parziale**: " + (imp.batterie.map(b => conf.batterie[b] ? conf.batterie[b].nome : b).join(", ") || "solo prove fumo") + "\n\n" + (imp.motivi || []).map(m => "- " + m).join("\n") + "\n\n") +
     (righe.length ? "| Prova | Cosa controlla | Perché è fallita |\n|---|---|---|\n" + righe.join("\n") + "\n" : "Tutte le prove sono superate.\n") +
     "\nDashboard: https://elisaa88.github.io/biblioteca-scuola/prove/\n");
 }
 
-const dati = JSON.stringify({ ris, storia, requisiti: requisiti.size, reqKo: reqKo.size, durata })
+const dati = JSON.stringify({ ris, storia, requisiti: requisiti.size, reqKo: reqKo.size, durata, imp, perBatteria })
   .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
 const html = `<!DOCTYPE html>
@@ -84,6 +104,12 @@ td.req{font-size:.78rem;color:var(--muted)}
 td.ms{white-space:nowrap;color:var(--muted);text-align:right}
 .det{display:block;margin-top:4px;color:#9b1c1c;font-size:.8rem;overflow-wrap:anywhere}
 .scroll{overflow-x:auto}
+.batt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.bt{border:2px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;background:#fff;cursor:pointer;color:var(--ink)}
+.bt b{font-family:Fredoka,Nunito,sans-serif;font-size:1rem}
+.bt.salt{background:#F4F2FA;color:var(--muted);border-style:dashed}
+.bt[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+select{border:2px solid var(--line);border-radius:14px;padding:9px 12px;font:inherit;background:#fff;min-height:40px}
 details summary{cursor:pointer;font-weight:800;color:var(--violet)}
 @media (max-width:640px){td.req,th.req,td.ms,th.ms{display:none}}
 </style></head>
@@ -94,7 +120,12 @@ details summary{cursor:pointer;font-weight:800;color:var(--violet)}
 </header>
 <p class="muted small" id="quando" style="margin:-8px 0 0"></p>
 <section class="tiles" id="tiles" aria-label="Numeri principali"></section>
-<section class="card"><h2>Andamento delle ultime esecuzioni</h2>
+<section class="card"><h2>Batterie</h2>
+  <p class="muted small" id="giro" style="margin:6px 0 10px"></p>
+  <div class="batt" id="batt"></div>
+  <details style="margin-top:10px"><summary>Perché sono state scelte queste batterie</summary><ul id="motivi" class="small"></ul></details>
+</section>
+<section class="card"><h2>Andamento degli ultimi 7 giorni</h2>
   <div class="legend" style="margin-top:8px"><span><i class="sw" style="background:var(--good)"></i>✅ Superate</span><span><i class="sw" style="background:var(--bad)"></i>❌ Fallite</span></div>
   <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
   <details style="margin-top:10px"><summary>Vedi come tabella</summary><div class="scroll"><table id="tstoria"></table></div></details>
@@ -104,6 +135,7 @@ details summary{cursor:pointer;font-weight:800;color:var(--violet)}
     <button class="chip" data-f="" aria-pressed="true">Tutte</button>
     <button class="chip" data-f="fallita" aria-pressed="false">❌ Fallite</button>
     <button class="chip" data-f="superata" aria-pressed="false">✅ Superate</button>
+    <select id="sbatt" aria-label="Batteria"><option value="">Tutte le batterie</option></select>
     <input type="search" id="cerca" placeholder="Cerca per numero, descrizione o requisito (es. AC-14)…" aria-label="Cerca tra le prove">
   </div>
   <p class="muted small" id="conteggio" style="margin:0"></p>
@@ -138,6 +170,24 @@ tiles.forEach(function (t, i) {
   if (i === 1) { var b = el("div", { class: "bar", role: "img", "aria-label": pct + "% superate" }); b.append(el("i", { style: "width:" + pct + "%;background:var(--good)" }), el("i", { style: "flex:1;background:" + (R.fallite ? "var(--bad)" : "var(--line)") })); box.append(b); }
   T.append(box);
 });
+// batterie
+(function () {
+  var I = D.imp || {}, PB = D.perBatteria || {};
+  document.getElementById("giro").textContent = I.tutte ? "Giro completo: sono girate tutte le batterie." : "Giro parziale: sono girate solo le batterie toccate dalla modifica, più le prove fumo (sempre).";
+  var box = document.getElementById("batt"), sel = document.getElementById("sbatt");
+  Object.keys(PB).forEach(function (k) {
+    var b = PB[k];
+    var stato = !b.eseguita ? "⏭️ non toccata, saltata" : b.fallite ? "❌ " + b.fallite + " fallite su " + b.totale : "✅ " + b.totale + " superate";
+    var bt = el("button", { class: "bt" + (b.eseguita ? "" : " salt"), type: "button", "aria-pressed": "false", "data-b": k }, [el("b", null, b.nome), el("span", { class: "small" }, stato)]);
+    bt.addEventListener("click", function () { sel.value = sel.value === k ? "" : k; aggiornaBatt(); disegna(); document.getElementById("righe").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    box.append(bt);
+    sel.append(el("option", { value: k }, b.nome));
+  });
+  var ul = document.getElementById("motivi");
+  (I.motivi && I.motivi.length ? I.motivi : [I.tutte ? "giro completo (di notte, lanciato a mano o per una modifica comune a tutto)" : "nessun motivo registrato"]).forEach(function (m) { ul.append(el("li", null, m)); });
+  sel.addEventListener("change", function () { aggiornaBatt(); disegna(); });
+})();
+function aggiornaBatt() { var v = document.getElementById("sbatt").value; document.querySelectorAll(".bt").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.b === v ? "true" : "false"); }); }
 // grafico: barre impilate per esecuzione (superate in basso, fallite sopra), 2px di spazio
 (function () {
   var box = document.getElementById("chart"), tip = document.getElementById("tip");
@@ -160,7 +210,7 @@ tiles.forEach(function (t, i) {
     if (d.superate) g.append(s("path", { d: barra(x, yOk, bw, base - yOk, d.fallite ? 0 : 4), fill: "#0aac23" }));
     if (d.fallite) g.append(s("path", { d: barra(x, yTot, bw, Math.max(yOk - yTot - 2, 2), 4), fill: "#dc3c3d" }));
     var hit = s("rect", { x: cx - slot / 2, y: top, width: slot, height: H - top - B, fill: "transparent", tabindex: 0, "aria-label": quando(d.data) + ": " + d.superate + " superate, " + d.fallite + " fallite" });
-    function mostra() { tip.style.display = "block"; tip.innerHTML = ""; tip.append(el("b", null, quando(d.data)), el("br"), "✅ " + d.superate + " superate", el("br"), "❌ " + d.fallite + " fallite" + (d.commit ? " · " + d.commit : "")); var r = box.getBoundingClientRect(), k = r.width / W; tip.style.left = Math.min(Math.max(cx * k, 70), r.width - 70) + "px"; tip.style.top = (yTot * k - 6) + "px"; }
+    function mostra() { tip.style.display = "block"; tip.innerHTML = ""; tip.append(el("b", null, quando(d.data) + (d.completo === false ? " · parziale" : "")), el("br"), "✅ " + d.superate + " superate", el("br"), "❌ " + d.fallite + " fallite" + (d.commit ? " · " + d.commit : "")); var r = box.getBoundingClientRect(), k = r.width / W; tip.style.left = Math.min(Math.max(cx * k, 70), r.width - 70) + "px"; tip.style.top = (yTot * k - 6) + "px"; }
     hit.addEventListener("mouseenter", mostra); hit.addEventListener("focus", mostra);
     hit.addEventListener("mouseleave", function () { tip.style.display = "none"; }); hit.addEventListener("blur", function () { tip.style.display = "none"; });
     if (i === dati.length - 1 || i === 0) { var lb = s("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": 11, fill: "#5d5a78" }); lb.textContent = i === dati.length - 1 ? "ultima" : quando(d.data).split(",")[0]; svg.append(lb); }
@@ -178,6 +228,8 @@ function disegna() {
   var t = cerca.value.trim().toLowerCase();
   var vis = R.prove.filter(function (p) {
     if (filtro && p.esito !== filtro) return false;
+    var sb = document.getElementById("sbatt").value;
+    if (sb && (p.batterie || []).indexOf(sb) < 0) return false;
     return !t || (p.id + " " + p.descrizione + " " + (p.requisiti || []).join(" ")).toLowerCase().indexOf(t) >= 0;
   });
   vis.sort(function (a, b) { return (a.esito === "superata") - (b.esito === "superata"); });
@@ -186,7 +238,7 @@ function disegna() {
     var ok = p.esito === "superata";
     var desc = el("td", null, p.descrizione);
     if (!ok && p.dettaglio) desc.append(el("span", { class: "det" }, "→ " + p.dettaglio));
-    righe.append(el("tr", null, [el("td", null, el("span", { class: "esito " + (ok ? "ok" : "ko") }, ok ? "✅ OK" : "❌ No")), el("td", { class: "id" }, p.id), desc, el("td", { class: "req" }, (p.requisiti || []).join(", ")), el("td", { class: "ms" }, sec(p.ms || 0))]));
+    righe.append(el("tr", null, [el("td", null, el("span", { class: "esito " + (ok ? "ok" : "ko") }, ok ? "✅ OK" : "❌ No")), el("td", { class: "id" }, p.fumo ? [p.id, el("br"), el("span", { class: "small muted", title: "prova fumo: gira sempre" }, "💨 fumo")] : p.id), desc, el("td", { class: "req" }, (p.requisiti || []).join(", ")), el("td", { class: "ms" }, sec(p.ms || 0))]));
   });
   cont.textContent = vis.length + (vis.length === 1 ? " prova" : " prove");
 }

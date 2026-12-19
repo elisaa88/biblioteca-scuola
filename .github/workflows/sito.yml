@@ -1,12 +1,16 @@
 name: Prove e pubblicazione del sito
 # A ogni modifica dell'app o delle prove:
-#   1) "prove": fa girare le prove automatiche di Elisa e crea la dashboard (sito/prove/)
+#   1) "prove": fa girare le prove di Elisa e crea la dashboard (sito/prove/).
+#      A ogni modifica girano solo le batterie toccate (tester/impatto.js + tester/batterie.json) e le prove "fumo";
+#      ogni notte e quando lo lanci a mano (Actions → Run workflow) girano tutte.
 #   2) "pubblica": mette online il sito insieme alla dashboard, anche se qualche prova fallisce
 on:
   push:
     branches: [main]
     paths: ["sito/**", "tester/**", ".github/workflows/sito.yml"]
   workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * *"   # ogni notte (verso le 2-3 in Italia): giro completo
 permissions:
   contents: read
   pages: write
@@ -20,12 +24,22 @@ jobs:
       fallite: ${{ steps.esito.outputs.fallite }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: Installa Playwright e Chromium
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
+      - name: Scegli le batterie da far girare
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            node tester/impatto.js "${{ github.event.before }}" "${{ github.sha }}" > impatto.json
+          else
+            node tester/impatto.js "" "" > impatto.json
+          fi
+          node -e 'const i=require("./impatto.json");console.log(i.tutte?"Giro completo":"Batterie: "+i.batterie.join(", "));i.motivi.forEach(m=>console.log(" - "+m))'
+          echo "PROVE=$(node -e 'const i=require("./impatto.json");console.log(i.tutte?"":i.prove.join(","))')" >> "$GITHUB_ENV"
       - name: Fai girare le prove
         id: prove
         continue-on-error: true
@@ -36,12 +50,12 @@ jobs:
         run: |
           if [ ! -f tester/risultati.json ]; then echo '{"data":"","totale":0,"superate":0,"fallite":1,"prove":[{"id":"AVVIO","descrizione":"Le prove non sono partite","requisiti":[],"esito":"fallita","dettaglio":"Guarda il registro su GitHub","ms":0}]}' > tester/risultati.json; fi
           curl -fsSL https://elisaa88.github.io/biblioteca-scuola/prove/storia.json -o /tmp/storia.json || echo "[]" > /tmp/storia.json
-          node tester/dashboard.js tester/risultati.json /tmp/storia.json prove-out "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          node tester/dashboard.js tester/risultati.json /tmp/storia.json prove-out "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" impatto.json
           cp tester/risultato.txt prove-out/ 2>/dev/null || true
           echo "fallite=$(node -e 'console.log(require("./tester/risultati.json").fallite)')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: dashboard-prove, path: prove-out }
+        with: { name: dashboard-prove, path: prove-out, retention-days: 7 }
   pubblica:
     needs: prove
     if: always()

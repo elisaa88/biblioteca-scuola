@@ -12,7 +12,9 @@ const { chromium } = require("playwright");
 const ROOT = path.join(__dirname, "..");
 const SITO = path.join(ROOT, "sito");
 const FAKE_VENDOR = fs.readFileSync(path.join(__dirname, "fake-vendor.js"), "utf8");
+// prove da far girare: dalla riga di comando (B16,B17) oppure da PROVE (scelte dall'analisi d'impatto in CI)
 const SOLO = process.argv[2] ? process.argv[2].split(",") : null;
+const SCELTE = !SOLO && process.env.PROVE ? process.env.PROVE.split(",").filter(Boolean) : null;
 
 /* ---------- immagini PNG create nel test ---------- */
 function crc32(buf) { let c, crc = 0xffffffff; for (let n = 0; n < buf.length; n++) { c = (crc ^ buf[n]) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crc = (crc >>> 8) ^ c; } return (crc ^ 0xffffffff) >>> 0; }
@@ -163,8 +165,8 @@ async function apri(o = {}) {
   });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(o.now || NOW);
-  page.risposte = []; page.dialoghi = []; page.visti = {};
-  page.on("dialog", async d => { page.dialoghi.push({ tipo: d.type(), testo: d.message() }); if (d.type() === "prompt") { const r = page.risposte.shift(); return d.accept(r === undefined ? d.defaultValue() : r); } return d.accept(); });
+  page.risposte = []; page.dialoghi = []; page.visti = {}; page.annulla = 0;
+  page.on("dialog", async d => { page.dialoghi.push({ tipo: d.type(), testo: d.message() }); if (d.type() === "prompt") { const r = page.risposte.shift(); return d.accept(r === undefined ? d.defaultValue() : r); } if (d.type() === "confirm" && page.annulla > 0) { page.annulla--; return d.dismiss(); } return d.accept(); });
   const id = provaCorrente;
   page.on("console", m => { if (m.type() === "error") consoleErrori.push({ prova: id, testo: m.text() }); });
   page.on("pageerror", e => consoleErrori.push({ prova: id, testo: "ERRORE JS: " + e.message }));
@@ -193,7 +195,13 @@ async function scan(page, code, gen) {
   await page.evaluate(c => window.__scan(c), code);
 }
 // inquadra una tessera e aspetta che si accenda lo scanner per il libro
+async function apriTessera(page) {
+  const link = page.getByRole("button", { name: "🎫 Il bambino ha la tessera? Scansionala" });
+  await page.waitForFunction(() => !!window.__scanCb || [...document.querySelectorAll("button.link")].some(b => b.textContent.includes("ha la tessera")), null, { timeout: 5000 });
+  if (await link.count()) await link.click();
+}
 async function scanPoi(page, code) {
+  await apriTessera(page);
   await page.waitForFunction(() => !!window.__scanCb, null, { timeout: 5000 });
   const g = await gen(page); await page.evaluate(c => window.__scan(c), code);
   await page.waitForFunction(g => window.__scanGen > g && !!window.__scanCb, g, { timeout: 5000 });
@@ -521,17 +529,25 @@ prova("B25", "Libro già catalogato con copertina: pulsante '📸 Cambia foto de
   assert((await p.evaluate(() => window.__removed)).includes("3-1700000000000.jpg"), "La vecchia foto non viene tolta dall'archivio");
 });
 
-prova("B26", "Catalogo: il bibliotecario tocca una copertina e la fotografa; l'insegnante no", ["AC-06.5"], async () => {
+prova("B26", "Scheda del libro: il bibliotecario aggiunge/cambia la foto della copertina; l'insegnante no", ["AC-06.5", "AC-06.3"], async () => {
   const p = await apri({ user: "bib" }); await libriVisibili(p);
-  const cov = p.locator(".book", { hasText: "Pinocchio" }).locator(".cover");
-  assert(await cov.locator(".camtag").count() === 1, "Manca il segno 📸 sulla copertina mancante");
-  assert(await p.locator(".book", { hasText: "Diario" }).locator(".camtag").count() === 0, "📸 anche dove la copertina c'è");
-  await scegliFile(p, () => cov.click());
+  await p.locator(".book", { hasText: "Pinocchio" }).click();
+  const btn = p.getByRole("button", { name: "📸 Aggiungi la foto della copertina" }); await btn.waitFor();
+  await scegliFile(p, () => btn.click());
   await toast(p, "Copertina salvata!");
-  assert(/dbmbudlxtdbmcjdjcsdz\.supabase\.co\/storage/.test((await db(p, "libri")).find(x => x.id === 1).copertina), "Non salvata nel libro");
-  assert(await cov.locator("img").count() === 1, "La copertina non si aggiorna");
+  const url = (await db(p, "libri")).find(x => x.id === 1).copertina;
+  assert(url.startsWith(NOSTRE), "Non salvata nel libro: " + url);
+  assert(await p.locator(".scheda .cover img").count() === 1, "La copertina grande non si aggiorna");
+  await p.getByRole("button", { name: "← Torna al catalogo" }).click();
+  await p.locator(".book", { hasText: "Pinocchio" }).locator(".cover img").waitFor({ timeout: 5000 });
+  await p.locator(".book", { hasText: "Diario" }).click();
+  const cambia = p.getByRole("button", { name: "📸 Cambia la foto della copertina" }); await cambia.waitFor();
+  await scegliFile(p, () => cambia.click()); await toast(p, "Copertina salvata!");
+  assert((await p.evaluate(() => window.__removed)).includes("3-1700000000000.jpg"), "La vecchia foto non viene tolta dall'archivio");
   const q = await apri({ user: "ins" }); await libriVisibili(q);
-  assert(await q.locator(".grid .cover[role=button]").count() === 0 && await q.locator(".camtag").count() === 0, "L'insegnante può fotografare le copertine");
+  await q.locator(".book", { hasText: "Pinocchio" }).click(); await q.getByRole("heading", { name: "Pinocchio" }).waitFor();
+  await q.waitForTimeout(300);
+  assert(await q.getByRole("button", { name: /📸/ }).count() === 0, "L'insegnante può fotografare le copertine");
 });
 
 prova("B27", "Libro senza codice: ricerca per titolo, risultato senza ISBN salvato senza ISBN", ["AC-05.1", "AC-05.3"], async () => {
@@ -677,7 +693,10 @@ prova("B39", "Prestito dall'elenco della classe: scadenza mostrata (oggi + 21 gi
   await vedo(p, "Nessun libro in prestito.");
   await scan(p, ISBN_DIARIO, 0);
   const atteso = await dataIt(p, giorno(21));
-  await vedo(p, "✅ Prestito registrato: Diario di una schiappa. Da riportare entro il " + atteso + ".");
+  await vedo(p, "✅ Prestito registrato: \"Diario di una schiappa\" a 🦊 Volpe 2. Da riportare entro il " + atteso + ".");
+  await toast(p, "Prestito registrato!");
+  await vedo(p, "1 · Chi prende il libro?");
+  await p.getByLabel("Classe").selectOption({ index: 1 }); await p.locator(".kids .kid", { hasText: "Volpe 2" }).click();
   const r = p.locator(".list .item", { hasText: "Diario di una schiappa" }); await r.waitFor();
   assert((await r.textContent()).includes("Da riportare entro il " + atteso), "Scadenza nell'elenco: " + await r.textContent());
   const pr = (await db(p, "prestiti")).find(x => x.bambino === 12); assert(pr && pr.copia === 24 && pr.scadenza === giorno(21), "Prestito: " + JSON.stringify(pr));
@@ -698,7 +717,7 @@ prova("B41", "Prestito con il QR della tessera: il database sceglie la prima cop
   await vedo(p, "Libri di Volpe 1");
   await p.locator(".list .item", { hasText: "Pinocchio" }).waitFor();
   await scan(p, ISBN_PINOCCHIO);
-  await vedo(p, "✅ Prestito registrato: Pinocchio.");
+  await vedo(p, "✅ Prestito registrato: \"Pinocchio\" a 🦊 Volpe 1.");
   const pr = (await db(p, "prestiti")).filter(x => x.bambino === 11 && x.restituito_il == null).map(x => x.copia).sort();
   assert(pr.join() === "21,22,25", "Copie in prestito a Volpe 1: " + pr);
   assert(await p.evaluate(() => window.__calls.some(c => c.t === "presta_libro")), "Non usa presta_libro");
@@ -706,15 +725,16 @@ prova("B41", "Prestito con il QR della tessera: il database sceglie la prima cop
 
 prova("B42", "Prestito: tessera di un'altra classe (insegnante) rifiutata", ["AC-10.3"], async () => {
   const p = await apri({ user: "ins", hash: "scansiona" });
-  await scan(p, "BIBLIO:h5j7l9r2t4cc");
+  await apriTessera(p); await scan(p, "BIBLIO:h5j7l9r2t4cc");
   await toast(p, "Tessera non trovata, o non è di una tua classe.");
 });
 
-prova("B43", "Prestito: libro prima della tessera / libro non catalogato / codice non valido", ["AC-14.3", "AC-14.5"], async () => {
-  const p = await apri({ user: "ins", hash: "scansiona" });
-  await scan(p, ISBN_DIARIO); await toast(p, "Prima la tessera del bambino, poi il libro.");
+prova("B43", "Prestito: libro prima della tessera / libro non catalogato (e nessun libro senza codice) / codice non valido", ["AC-14.3", "AC-14.5"], async () => {
+  const p = await apri({ user: "ins", hash: "scansiona", seed: s => { s.libri.find(l => l.id === 5).isbn = isbn13("978880000088"); } });
+  await apriTessera(p); await scan(p, ISBN_DIARIO); await toast(p, "Prima la tessera del bambino, poi il libro.");
   await scanPoi(p, "BIBLIO:q7f3k9x2m1aa");
-  await scan(p, ISBN_STRANO); await vedo(p, "Questo libro non è ancora in catalogo.");
+  await scan(p, ISBN_STRANO); await vedo(p, "Questo libro non è ancora in catalogo: chiedi a una bibliotecaria di catalogarlo.");
+  assert(await p.getByText("Non trovo questo codice").count() === 0, "Compare l'elenco dei libri senza codice anche se non ce ne sono");
   await p.waitForTimeout(1300);
   await scan(p, "12345"); await toast(p, "Questo non è il codice di un libro.");
 });
@@ -726,9 +746,8 @@ prova("B44", "Prestito: tutte le copie fuori → messaggio; copia persa non pres
   await scan(p, ISBN_GRUFFALO);
   await vedo(p, "Tutte le copie di questo libro risultano in prestito.");
   await p.waitForTimeout(1300);
-  await scan(p, ISBN_DIARIO); await vedo(p, "✅ Prestito registrato: Diario");
-  await p.waitForTimeout(1300); await scan(p, "12345"); // (lo scanner ignora lo stesso codice letto due volte di fila)
-  await p.waitForTimeout(300);
+  await scan(p, ISBN_DIARIO); await vedo(p, "✅ Prestito registrato: \"Diario");
+  await scanPoi(p, "BIBLIO:q7f3k9x2m1aa"); // dopo il prestito si torna al passo 1
   await scan(p, ISBN_DIARIO); await vedo(p, "Tutte le copie di questo libro risultano in prestito.");
   assert(!(await db(p, "prestiti")).some(x => x.copia === 28), "Prestata la copia persa");
 });
@@ -780,14 +799,14 @@ prova("B48", "Riconsegna: libro in prestito a più bambini → chiede chi lo rip
 prova("B49", "Riconsegna (insegnante): libro in prestito a un'altra classe non visibile", ["AC-10.3"], async () => {
   const p = await apri({ user: "ins", hash: "scansiona" });
   await p.locator(".seg button", { hasText: "Riconsegna" }).click();
-  await scan(p, ISBN_GRUFFALO, 1);
+  await scan(p, ISBN_GRUFFALO, 0);
   await vedo(p, "\"Il Gruffalò\" non risulta in prestito (o non a una tua classe).");
 });
 
 prova("B50", "Riconsegna: inquadrando una tessera si apre il bambino con i suoi libri", ["AC-15.5"], async () => {
   const p = await apri({ user: "ins", hash: "scansiona" });
   await p.locator(".seg button", { hasText: "Riconsegna" }).click();
-  await scan(p, "BIBLIO:q7f3k9x2m1aa", 1);
+  await scan(p, "BIBLIO:q7f3k9x2m1aa", 0);
   await vedo(p, "Libri di Volpe 1");
   await p.locator(".list .item", { hasText: "Matilde" }).waitFor();
 });
@@ -968,7 +987,7 @@ prova("B64", "Pulsanti e campi alti almeno 44 px; pulsanti con sola icona hanno 
   }
   await libriVisibili(p); await misura("Catalogo");
   await tab(p, "Tessere"); await p.locator(".item").first().waitFor(); await misura("Tessere");
-  await tab(p, "Scansiona"); await scan(p, "BIBLIO:q7f3k9x2m1aa"); await p.locator(".list .item").first().waitFor(); await misura("Prestito");
+  await tab(p, "Scansiona"); await scanPoi(p, "BIBLIO:q7f3k9x2m1aa"); await p.locator(".list .item").first().waitFor(); await misura("Prestito");
   const senza = await p.evaluate(() => [...document.querySelectorAll("#app button")].filter(b => !b.getAttribute("aria-label") && !/[A-Za-zÀ-ú0-9]/.test(b.textContent)).map(b => "«" + b.textContent.trim() + "» in " + (b.closest(".item") ? "riga '" + b.closest(".item").querySelector("b").textContent + "'" : b.parentElement.className)));
   senza.forEach(s => problemi.push("Pulsante con sola icona senza etichetta: " + s));
   const uniq = [...new Set(problemi)];
@@ -1091,6 +1110,308 @@ prova("B77", "Codice della scuola lungo (16 caratteri, permesso dalle impostazio
   assert(ok1 && v1 === COD && v2 === COD, "Il campo taglia il codice: schermata codice «" + v1 + "», registrazione «" + v2 + "» (codice vero " + COD + ")");
 });
 
+/* ---------- novità: scheda del libro, gestione copie, prestito senza codice, "Lo prendo io", riconsegna da elenco ---------- */
+const riga = (p, n) => p.locator(".list .item", { hasText: "Copia n. " + n });
+async function scheda(p, titolo) { await libriVisibili(p); await p.locator(".book", { hasText: titolo }).click(); await p.getByRole("heading", { name: titolo, exact: true }).waitFor(); }
+async function copieCaricate(p) { await p.waitForFunction(() => ![...document.querySelectorAll(".list p")].some(x => x.textContent.includes("Carico le copie")) && document.querySelector(".list"), null, { timeout: 5000 }); await p.waitForTimeout(100); }
+const libroAtlanteConCopie = s => { s.copie.push({ id: 29, libro: 5, numero: 1, stato: "ok" }, { id: 30, libro: 5, numero: 2, stato: "ok" }); };
+async function scegliBimbo(p, nome) { const v = await p.getByLabel("Classe").locator("option", { hasText: "🦊" }).getAttribute("value"); await p.getByLabel("Classe").selectOption(v); await p.locator(".kids .kid", { hasText: nome }).click(); await vedo(p, "2 · Scansiona il libro"); await p.waitForFunction(() => !!window.__scanCb); }
+
+prova("B78", "Scheda del libro (visitatore): ogni libro del catalogo si tocca e apre la scheda con copertina grande, titolo, autore e disponibilità, senza copie; ricaricando su #libro si torna al catalogo", ["AC-01.1", "AC-01.4", "AC-10.1"], async () => {
+  const p = await apri(); await libriVisibili(p);
+  assert(await p.locator(".grid button.book").count() === 5, "I libri del catalogo non sono pulsanti");
+  await scheda(p, "Diario di una schiappa");
+  assert(p.url().endsWith("#libro"), "Indirizzo: " + p.url());
+  await vedo(p, "Jeff Kinney"); await vedo(p, "C'è (1 copia libera)"); await vedo(p, "ISBN " + ISBN_DIARIO);
+  const cov = p.locator(".scheda .cover"); const bb = await cov.boundingBox();
+  assert(bb.width > 64, "Copertina non grande: " + bb.width + "px");
+  assert((await cov.locator("img").getAttribute("src")).startsWith(NOSTRE), "Manca la copertina del nostro archivio");
+  await p.waitForTimeout(300);
+  assert(await p.getByText("📚 Copie").count() === 0, "Il visitatore vede le copie");
+  assert(!(await p.evaluate(() => window.__calls.some(c => c.t === "copie_libro"))), "Il visitatore chiede copie_libro al database");
+  assert(await p.getByRole("button", { name: /Persa|Togli|Aggiungi|📸/ }).count() === 0, "Il visitatore vede pulsanti di gestione");
+  await p.getByRole("button", { name: "← Torna al catalogo" }).click(); assert((await libriVisibili(p)).length === 5, "Ritorno al catalogo");
+  await p.locator(".book", { hasText: "Atlante" }).click(); await vedo(p, "Senza codice a barre"); await vedo(p, "Non disponibile");
+  await p.reload(); await p.waitForFunction(() => document.getElementById("app").children.length > 0);
+  assert((await libriVisibili(p)).length === 5, "Ricaricando su #libro non si torna al catalogo");
+  const q = await apri({ user: "bib", hash: "libro" }); assert((await libriVisibili(q)).length === 5, "Aprendo #libro senza libro non si vede il catalogo");
+});
+
+prova("B79", "Scheda del libro (bibliotecario): elenco copie con stato, a chi è in prestito e scadenza; le copie perse non contano tra le disponibili", ["AC-01.1", "AC-01.5", "AC-10.4", "AC-14.4"], async () => {
+  const p = await apri({ user: "bib" });
+  await scheda(p, "Pinocchio"); await copieCaricate(p);
+  await vedo(p, "C'è (1 copia libera)");
+  const r1 = await riga(p, 1).textContent(), r2 = await riga(p, 2).textContent();
+  const sc = await dataIt(p, giorno(10));
+  assert(r1.includes("In prestito a 🦊 Volpe 1 · 4A") && r1.includes("Da riportare entro il " + sc), "Copia 1: " + r1);
+  assert(r2.includes("C'è"), "Copia 2: " + r2);
+  await p.getByRole("button", { name: "← Torna al catalogo" }).click();
+  await scheda(p, "Diario di una schiappa"); await copieCaricate(p);
+  await vedo(p, "C'è (1 copia libera)");
+  assert((await riga(p, 2).textContent()).includes("⚠️ Persa") && await riga(p, 2).getByRole("button", { name: "Ritrovata" }).count() === 1, "Copia persa: " + await riga(p, 2).textContent());
+  await p.getByRole("button", { name: "← Torna al catalogo" }).click();
+  await scheda(p, "Il Gruffalò"); await copieCaricate(p);
+  assert((await riga(p, 1).textContent()).includes("In prestito a 🦉 Gufo 1 · 2B"), "Gruffalò (bibliotecario vede tutte le classi): " + await riga(p, 1).textContent());
+  await vedo(p, "Tutte le copie sono in prestito");
+});
+
+prova("B80", "Scheda del libro (insegnante): prestiti di altre classi anonimi; nessun pulsante di gestione del catalogo", ["AC-10.3", "AC-17.2"], async () => {
+  const p = await apri({ user: "ins" });
+  await scheda(p, "Matilde"); await copieCaricate(p);
+  assert((await riga(p, 1).textContent()).includes("In prestito a 🦊 Volpe 1 · 4A"), "Copia 1: " + await riga(p, 1).textContent());
+  const r2 = await riga(p, 2).textContent();
+  assert(r2.includes("In prestito (a un'altra classe)") && !r2.includes("Gufo"), "Copia 2 (altra classe): " + r2);
+  const vietati = await p.getByRole("button", { name: /^(Persa|Ritrovata)$|Togli|Aggiungi una copia|📸/ }).allTextContents();
+  assert(!vietati.length, "L'insegnante vede: " + vietati);
+  await p.getByRole("button", { name: "← Torna al catalogo" }).click();
+  await scheda(p, "Diario di una schiappa"); await copieCaricate(p);
+  assert(await p.getByRole("button", { name: "Ritrovata" }).count() === 0, "L'insegnante può segnare 'Ritrovata'");
+});
+
+prova("B81", "Scheda: 'Persa' e 'Ritrovata' (con conferma); segnare persa una copia in prestito chiude il prestito", ["AC-14.4", "AC-01.5", "AC-10.4"], async () => {
+  const p = await apri({ user: "bib" });
+  await scheda(p, "Pinocchio"); await copieCaricate(p);
+  await riga(p, 2).getByRole("button", { name: "Persa" }).click();
+  await toast(p, "Copia segnata come persa.");
+  assert(p.dialoghi.some(d => d.tipo === "confirm" && d.testo.includes("copia n. 2 come persa")), "Nessuna conferma: " + JSON.stringify(p.dialoghi));
+  assert((await db(p, "copie")).find(c => c.id === 22).stato === "persa", "Stato non salvato");
+  await vedo(p, "Tutte le copie sono in prestito");
+  await riga(p, 2).getByRole("button", { name: "Ritrovata" }).waitFor();
+  await p.getByRole("button", { name: "← Torna al catalogo" }).click(); await libriVisibili(p);
+  const t = await p.locator(".book", { hasText: "Pinocchio" }).textContent();
+  assert(t.includes("1 copia") && t.includes("In prestito"), "Catalogo dopo la copia persa: " + t);
+  await scheda(p, "Pinocchio"); await copieCaricate(p);
+  await riga(p, 2).getByRole("button", { name: "Ritrovata" }).click(); await toast(p, "Copia di nuovo disponibile.");
+  assert((await db(p, "copie")).find(c => c.id === 22).stato === "ok", "Ritrovata non salvata");
+  await vedo(p, "C'è (1 copia libera)");
+  await riga(p, 1).getByRole("button", { name: "Persa" }).click(); await toast(p, "Copia segnata come persa.");
+  assert(p.dialoghi.some(d => d.testo.includes("copia n. 1") && d.testo.includes("Il prestito viene chiuso.")), "La conferma non avvisa che il prestito si chiude");
+  assert((await db(p, "prestiti")).find(x => x.id === 31).restituito_il, "Il prestito della copia persa resta aperto");
+});
+
+prova("B82", "Scheda: '🗑️' toglie una copia non in prestito (con conferma); se nel frattempo è stata prestata il database rifiuta con messaggio chiaro", ["AC-10.4", "AC-14.4"], async () => {
+  const p = await apri({ user: "bib" });
+  await scheda(p, "Pinocchio"); await copieCaricate(p);
+  assert(await riga(p, 1).getByRole("button", { name: "Togli la copia n. 1" }).count() === 0, "Si può togliere una copia in prestito");
+  p.annulla = 1; await riga(p, 2).getByRole("button", { name: "Togli la copia n. 2" }).click(); await p.waitForTimeout(400);
+  assert((await db(p, "copie")).some(c => c.id === 22), "Tolta anche se ho annullato");
+  await riga(p, 2).getByRole("button", { name: "Togli la copia n. 2" }).click(); await toast(p, "Copia tolta.");
+  assert(!(await db(p, "copie")).some(c => c.id === 22), "Copia non tolta");
+  assert(await riga(p, 2).count() === 0, "La riga della copia tolta resta");
+  await p.getByRole("button", { name: "← Torna al catalogo" }).click();
+  await scheda(p, "Diario di una schiappa"); await copieCaricate(p);
+  await p.evaluate(() => window.__db.prestiti.push({ id: 77, copia: 24, bambino: 12, per_adulto: false, adulto: null, adulto_nome: null, insegnante: "u-ins", prestato_il: new Date().toISOString(), scadenza: "2099-01-01", restituito_il: null }));
+  await riga(p, 1).getByRole("button", { name: "Togli la copia n. 1" }).click();
+  await toast(p, "Questa copia è in prestito: prima registra la riconsegna.");
+  assert((await db(p, "copie")).some(c => c.id === 24), "Tolta una copia in prestito");
+});
+
+prova("B83", "Scheda: '🗑️ Togli il libro dal catalogo' con conferma; toglie copie e foto, torna al catalogo; rifiutato se una copia è in prestito", ["AC-10.4", "AC-06.6"], async () => {
+  const p = await apri({ user: "bib" });
+  await scheda(p, "Diario di una schiappa");
+  const btn = p.getByRole("button", { name: "🗑️ Togli il libro dal catalogo" });
+  p.annulla = 1; await btn.click(); await p.waitForTimeout(400);
+  assert((await db(p, "libri")).some(l => l.id === 3), "Tolto anche se ho annullato");
+  await btn.click(); await toast(p, "Libro tolto dal catalogo.");
+  assert(p.dialoghi.some(d => d.tipo === "confirm" && d.testo.includes("Diario di una schiappa") && /annullare/.test(d.testo)), "Conferma: " + JSON.stringify(p.dialoghi));
+  const t = await libriVisibili(p);
+  assert(t.length === 4 && !t.includes("Diario di una schiappa"), "Catalogo dopo: " + t);
+  assert(!(await db(p, "copie")).some(c => c.libro === 3), "Restano copie del libro tolto");
+  assert((await p.evaluate(() => window.__removed)).includes("3-1700000000000.jpg"), "La foto della copertina resta nell'archivio");
+  await scheda(p, "Pinocchio");
+  await p.getByRole("button", { name: "🗑️ Togli il libro dal catalogo" }).click();
+  await toast(p, "Una copia di questo libro è in prestito: prima registra la riconsegna.");
+  assert((await db(p, "libri")).some(l => l.id === 1), "Tolto un libro con una copia in prestito");
+});
+
+prova("B84", "Scheda: '➕ Aggiungi una copia' (anche a un libro senza copie) aggiorna disponibilità ed elenco", ["AC-04.2", "AC-10.4"], async () => {
+  const p = await apri({ user: "bib" });
+  await scheda(p, "Atlante dei sogni"); await copieCaricate(p);
+  await vedo(p, "Nessuna copia."); await vedo(p, "Non disponibile");
+  await p.getByRole("button", { name: "➕ Aggiungi una copia" }).click(); await toast(p, "Aggiunta la copia n. 1.");
+  await vedo(p, "C'è (1 copia libera)"); await riga(p, 1).waitFor();
+  await p.getByRole("button", { name: "➕ Aggiungi una copia" }).click(); await toast(p, "Aggiunta la copia n. 2.");
+  assert((await db(p, "copie")).filter(c => c.libro === 5).map(c => c.numero).join() === "1,2", "Copie: " + JSON.stringify((await db(p, "copie")).filter(c => c.libro === 5)));
+  await p.getByRole("button", { name: "← Torna al catalogo" }).click(); await libriVisibili(p);
+  assert((await p.locator(".book", { hasText: "Atlante" }).textContent()).includes("2 copie"), "Il catalogo non si aggiorna");
+});
+
+prova("B85", "Prestito senza codice a barre: '📕 Cercalo per titolo' elenca tutti i libri con filtro; toccandone uno si fa il prestito; 'Non è nessuno di questi' riaccende la fotocamera", ["AC-14.7"], async () => {
+  const p = await apri({ user: "ins", hash: "scansiona" });
+  await scegliBimbo(p, "Volpe 2");
+  const apriElenco = () => p.getByRole("button", { name: "📕 Libro senza codice a barre? Cercalo per titolo" }).click();
+  await apriElenco(); await vedo(p, "Cerca il libro per titolo e toccalo: faccio il prestito.");
+  const voci = p.locator(".card .list button.item");
+  await voci.first().waitFor(); assert(await voci.count() === 5, "Libri nell'elenco: " + await voci.count());
+  await p.getByRole("button", { name: "Non è nessuno di questi" }).click();
+  assert(await voci.count() === 0, "L'elenco non si chiude");
+  await scan(p, ISBN_PINOCCHIO); await vedo(p, "✅ Prestito registrato: \"Pinocchio\" a 🦊 Volpe 2");
+  await scegliBimbo(p, "Volpe 2");
+  await apriElenco(); await voci.first().waitFor();
+  await p.getByPlaceholder("Cerca il titolo…").fill("schiappa");
+  await p.waitForFunction(() => document.querySelectorAll(".card .list button.item").length === 1);
+  await voci.first().click();
+  await vedo(p, "✅ Prestito registrato: \"Diario di una schiappa\" a 🦊 Volpe 2"); await toast(p, "Prestito registrato!");
+  const pr = (await db(p, "prestiti")).filter(x => x.bambino === 12).map(x => x.copia).sort().join();
+  assert(pr === "22,24", "Prestiti di Volpe 2: " + pr);
+  assert(!(await p.evaluate(() => window.__calls.some(c => c.t === "collega_isbn"))), "Cercando per titolo non si deve collegare nessun codice");
+});
+
+prova("B86", "ISBN sconosciuto nel prestito: elenco dei soli libri senza codice; toccandone uno il codice viene collegato e si fa il prestito; la volta dopo è riconosciuto subito (prestito e riconsegna)", ["AC-14.8", "AC-14.3"], async () => {
+  const p = await apri({ user: "ins", hash: "scansiona", seed: libroAtlanteConCopie });
+  await scegliBimbo(p, "Volpe 2");
+  await scan(p, ISBN_STRANO);
+  await vedo(p, "Non trovo questo codice. Il libro è stato catalogato senza codice a barre?");
+  const voci = p.locator(".card .list button.item"); await voci.first().waitFor();
+  const t = await voci.allTextContents();
+  assert(t.length === 1 && t[0].includes("Atlante dei sogni"), "Nell'elenco devono esserci solo i libri senza codice: " + t);
+  await voci.first().click();
+  await vedo(p, "✅ Prestito registrato: \"Atlante dei sogni\" a 🦊 Volpe 2");
+  assert((await db(p, "libri")).find(l => l.id === 5).isbn === ISBN_STRANO, "Il codice non è stato collegato al libro");
+  await scanPoi(p, "BIBLIO:q7f3k9x2m1aa");
+  await scan(p, ISBN_STRANO);
+  await vedo(p, "✅ Prestito registrato: \"Atlante dei sogni\" a 🦊 Volpe 1");
+  const n = await p.evaluate(() => window.__calls.filter(c => c.t === "collega_isbn").length);
+  assert(n === 1, "collega_isbn chiamata " + n + " volte (la seconda volta il codice doveva essere riconosciuto subito)");
+  await p.locator(".seg button", { hasText: "Riconsegna" }).click(); await p.waitForFunction(() => !!window.__scanCb);
+  await scan(p, ISBN_STRANO); await vedo(p, "chi lo sta riportando?");
+});
+
+prova("B87", "collega_isbn: codice già usato da un altro libro o libro che ha già un codice → messaggi chiari, nessun prestito; nel database solo staff, solo ISBN-13", ["AC-14.9"], async () => {
+  const sql = fs.readFileSync(path.join(ROOT, "supabase", "schema.sql"), "utf8");
+  const f = (/create or replace function public\.collega_isbn[\s\S]*?end \$\$;/.exec(sql) || [""])[0];
+  const mancano = [["solo staff", /sono_staff\(\)/], ["solo ISBN-13", /\^\[0-9\]\{13\}\$/], ["codice già usato", /Questo libro è già in catalogo\./], ["libro con codice", /isbn is null[\s\S]*Questo libro ha già un codice\./]].filter(x => !x[1].test(f)).map(x => x[0]);
+  assert(f && !mancano.length, "Nel database collega_isbn non controlla: " + mancano.join(", "));
+  assert(/revoke all on function public\.collega_isbn[^;]*anon/.test(sql) && /grant execute on function public\.collega_isbn\(bigint, text\) to authenticated;/.test(sql), "Permessi di collega_isbn");
+  const p = await apri({ user: "ins", hash: "scansiona", seed: libroAtlanteConCopie });
+  await scegliBimbo(p, "Volpe 2"); await scan(p, ISBN_STRANO);
+  const voce = p.locator(".card .list button.item", { hasText: "Atlante" }); await voce.waitFor();
+  await p.evaluate(i => window.__db.libri.push({ id: 998, isbn: i, titolo: "Altro libro", autori: "", editore: "", anno: "", copertina: "", eta: null }), ISBN_STRANO);
+  await voce.click(); await toast(p, "Questo libro è già in catalogo.");
+  const q = await apri({ user: "ins", hash: "scansiona", seed: libroAtlanteConCopie });
+  await scegliBimbo(q, "Volpe 2"); await scan(q, ISBN_STRANO);
+  const v2 = q.locator(".card .list button.item", { hasText: "Atlante" }); await v2.waitFor();
+  await q.evaluate(i => { window.__db.libri.find(l => l.id === 5).isbn = i; }, isbn13("978880000066"));
+  await v2.click(); await toast(q, "Questo libro ha già un codice.");
+  assert(!(await db(p, "prestiti")).some(x => x.copia === 29 || x.copia === 30) && !(await db(q, "prestiti")).some(x => x.copia === 29 || x.copia === 30), "Prestito fatto nonostante il rifiuto");
+});
+
+prova("B88", "'📚 Lo prendo io': prestito a nome dell'insegnante (presta_a_me), poi si vede in Prestiti, nella scheda del libro, in 'I tuoi libri' e si riconsegna", ["AC-14.1", "AC-14.2", "AC-15.1", "AC-15.3"], async () => {
+  const p = await apri({ user: "ins", hash: "scansiona" });
+  await p.getByRole("button", { name: "📚 Lo prendo io (insegnante)" }).click();
+  await vedo(p, "👩‍🏫 Prestito a te: Ilaria Insegnante"); await vedo(p, "I tuoi libri"); await vedo(p, "Nessun libro in prestito.");
+  await p.waitForFunction(() => !!window.__scanCb);
+  await scan(p, ISBN_DIARIO);
+  const sc = await dataIt(p, giorno(21));
+  await vedo(p, "✅ Prestito registrato: \"Diario di una schiappa\" a 👩‍🏫 Ilaria Insegnante. Da riportare entro il " + sc + ".");
+  await toast(p, "Prestito registrato!"); await vedo(p, "1 · Chi prende il libro?");
+  const pr = (await db(p, "prestiti")).find(x => x.copia === 24 && !x.restituito_il);
+  assert(pr && pr.per_adulto === true && pr.adulto === "u-ins" && pr.bambino == null && pr.adulto_nome === "Ilaria Insegnante" && pr.scadenza === giorno(21), "Prestito: " + JSON.stringify(pr));
+  assert(await p.evaluate(() => window.__calls.some(c => c.t === "presta_a_me")), "Non usa presta_a_me");
+  await tab(p, "Prestiti"); await vedo(p, "3 libri in prestito");
+  assert((await p.locator(".list .item", { hasText: "Diario" }).textContent()).includes("👩‍🏫 Ilaria Insegnante"), "In Prestiti non si vede chi ha il libro");
+  await tab(p, "Scansiona"); await p.getByRole("button", { name: "📚 Lo prendo io (insegnante)" }).click();
+  await p.locator(".list .item", { hasText: "Diario di una schiappa" }).waitFor();
+  await tab(p, "Catalogo"); await scheda(p, "Diario di una schiappa"); await copieCaricate(p);
+  assert((await riga(p, 1).textContent()).includes("In prestito a 👩‍🏫 Ilaria Insegnante"), "Scheda: " + await riga(p, 1).textContent());
+  await tab(p, "Scansiona"); await p.locator(".seg button", { hasText: "Riconsegna" }).click(); await p.waitForFunction(() => !!window.__scanCb);
+  await scan(p, ISBN_DIARIO); await vedo(p, "✅ Riconsegnato: Diario di una schiappa.");
+  assert((await db(p, "prestiti")).find(x => x.id === pr.id).restituito_il, "Prestito non chiuso");
+});
+
+prova("B89", "Prestiti degli adulti: l'insegnante vede solo i propri, chi cataloga li vede tutti con '👩‍🏫 nome'", ["AC-10.3", "AC-15.3"], async () => {
+  const seed = s => { s.prestiti.push({ id: 35, copia: 22, bambino: null, per_adulto: true, adulto: "u-bib", adulto_nome: "Bruno Biblio", insegnante: "u-bib", prestato_il: "2026-12-15T09:00:00Z", scadenza: giorno(14), restituito_il: null }); };
+  const i = await apri({ user: "ins", seed }); await tab(i, "Prestiti"); await vedo(i, "libri in prestito");
+  assert((await i.locator("p[role=status]").textContent()) === "2 libri in prestito" && await i.getByText("Bruno Biblio").count() === 0, "L'insegnante vede il prestito di un'altra persona");
+  await tab(i, "Scansiona"); await i.locator(".seg button", { hasText: "Riconsegna" }).click(); await i.locator(".list .item").first().waitFor();
+  assert(await i.getByText("Bruno Biblio").count() === 0, "In Riconsegna l'insegnante vede il prestito di un'altra persona");
+  const b = await apri({ user: "bib", seed }); await tab(b, "Prestiti"); await vedo(b, "5 libri in prestito");
+  assert((await b.locator(".list .item", { hasText: "Bruno Biblio" }).textContent()).includes("👩‍🏫 Bruno Biblio"), "Il bibliotecario non vede il prestito adulto");
+});
+
+prova("B90", "Prestito, passo 1: prima la classe del bambino, poi 'Lo prendo io', poi il link della tessera; la fotocamera si accende solo toccando il link", ["AC-14.1", "AC-18.5"], async () => {
+  const p = await apri({ user: "ins", hash: "scansiona" });
+  await vedo(p, "1 · Chi prende il libro?"); await vedo(p, "Scegli la classe del bambino");
+  const y = async loc => (await loc.boundingBox()).y;
+  const ySel = await y(p.getByLabel("Classe")), yIo = await y(p.getByRole("button", { name: "📚 Lo prendo io (insegnante)" })), yTes = await y(p.getByRole("button", { name: "🎫 Il bambino ha la tessera? Scansionala" }));
+  assert(ySel < yIo && yIo < yTes, "Ordine sbagliato (classe " + ySel + ", Lo prendo io " + yIo + ", tessera " + yTes + ")");
+  await p.waitForTimeout(500);
+  assert(await p.locator(".cam").count() === 0 && !(await p.evaluate(() => !!window.__scanCb)), "La fotocamera si accende senza toccare il link");
+  await p.getByLabel("Classe").selectOption({ index: 1 }); await p.locator(".kids .kid", { hasText: "Nuovo bambino" }).waitFor();
+  await p.getByRole("button", { name: "🎫 Il bambino ha la tessera? Scansionala" }).click();
+  await p.locator(".cam").waitFor(); await p.waitForFunction(() => !!window.__scanCb);
+  assert(await p.getByRole("button", { name: "🎫 Il bambino ha la tessera? Scansionala" }).count() === 0, "Il link resta dopo averlo toccato");
+});
+
+prova("B91", "Riconsegna senza scansione: 'Oppure scegli dai libri in prestito' con ricerca (titolo o chi ce l'ha) e pulsante ↩️ con etichetta", ["AC-15.1", "AC-15.3", "AC-18.2"], async () => {
+  const p = await apri({ user: "bib", hash: "scansiona" });
+  await p.locator(".seg button", { hasText: "Riconsegna" }).click();
+  await vedo(p, "Inquadra il codice a barre del libro"); await vedo(p, "Oppure scegli dai libri in prestito");
+  const voci = p.locator(".list .item"); await voci.first().waitFor();
+  assert(await voci.count() === 4, "Prestiti aperti nell'elenco: " + await voci.count());
+  await p.getByLabel("Cerca tra i libri in prestito").fill("gufo");
+  await p.waitForFunction(() => document.querySelectorAll(".list .item").length === 2, null, { timeout: 2000 });
+  const t = await voci.locator("b").allTextContents(); assert(t.sort().join() === "Il Gruffalò,Matilde", "Cerca 'gufo': " + t);
+  await p.getByLabel("Cerca tra i libri in prestito").fill("pinocchio");
+  await p.waitForFunction(() => document.querySelectorAll(".list .item").length === 1, null, { timeout: 2000 });
+  await p.getByLabel("Cerca tra i libri in prestito").fill("");
+  await p.waitForFunction(() => document.querySelectorAll(".list .item").length === 4, null, { timeout: 2000 });
+  await p.getByRole("button", { name: "Riconsegna: Il Gruffalò" }).click();
+  await vedo(p, "✅ Riconsegnato: Il Gruffalò.");
+  await p.waitForFunction(() => document.querySelectorAll(".list .item").length === 3, null, { timeout: 3000 });
+  assert((await db(p, "prestiti")).find(x => x.id === 32).restituito_il, "Prestito non chiuso");
+  const i = await apri({ user: "ins", hash: "scansiona" });
+  await i.locator(".seg button", { hasText: "Riconsegna" }).click(); await i.locator(".list .item").first().waitFor();
+  assert(await i.locator(".list .item").count() === 2, "L'insegnante vede " + await i.locator(".list .item").count() + " prestiti (attesi 2: solo le sue classi)");
+});
+
+prova("B92", "Elenchi con un titolo lunghissimo (360 px): titolo al massimo su 2 righe, nessuna riga esce dallo schermo", ["AC-18.1"], async () => {
+  const LUNGO = "Il meraviglioso e incredibilmente lunghissimo viaggio di Pinocchiopiùlungodelmondosenzaspazi attraverso le montagne, i mari e le città d'Italia";
+  const seed = s => { s.libri.push({ id: 6, isbn: isbn13("978880000044"), titolo: LUNGO, autori: "Autrice con un nome molto lungo davvero", editore: "", anno: "", copertina: "", eta: "primaria" }); s.copie.push({ id: 40, libro: 6, numero: 1, stato: "ok" }); s.prestiti.push({ id: 41, copia: 40, bambino: 11, insegnante: "u-ins", prestato_il: "2026-12-12T09:00:00Z", scadenza: giorno(9), restituito_il: null }); };
+  const p = await apri({ user: "bib", seed, viewport: { width: 360, height: 740 } });
+  const problemi = [];
+  async function controlla(dove) {
+    const r = await p.evaluate(() => {
+      const out = [], W = document.documentElement.clientWidth;
+      document.querySelectorAll("#app .item, #app .book").forEach(el => {
+        const b = el.querySelector("b, h3"); if (!b || !b.textContent.includes("lunghissimo")) return;
+        const lh = parseFloat(getComputedStyle(b).lineHeight) || 20;
+        if (b.getBoundingClientRect().height > lh * 2 + 2) out.push("titolo su " + Math.round(b.getBoundingClientRect().height / lh) + " righe");
+        if (el.getBoundingClientRect().right > W + 1) out.push("riga larga fino a " + Math.round(el.getBoundingClientRect().right) + "px su " + W);
+        el.querySelectorAll("button").forEach(x => { if (x.getBoundingClientRect().right > W + 1) out.push("pulsante fuori schermo"); });
+      });
+      return { out, sw: document.documentElement.scrollWidth, cw: W };
+    });
+    r.out.forEach(x => problemi.push(dove + ": " + x));
+    if (r.sw > r.cw) problemi.push(dove + ": la pagina scorre di lato (" + r.sw + " su " + r.cw + ")");
+  }
+  await libriVisibili(p); await controlla("Catalogo");
+  await tab(p, "Prestiti"); await p.locator(".list .item").first().waitFor(); await controlla("Prestiti");
+  await tab(p, "Scansiona"); await p.locator(".seg button", { hasText: "Riconsegna" }).click(); await p.locator(".list .item").first().waitFor(); await controlla("Riconsegna");
+  await p.locator(".seg button", { hasText: "Prestito" }).click(); await scegliBimbo(p, "Volpe 1"); await p.locator(".list .item", { hasText: "lunghissimo" }).waitFor(); await controlla("Libri di Volpe 1");
+  await p.getByRole("button", { name: "📕 Libro senza codice a barre? Cercalo per titolo" }).click(); await p.locator(".card .list button.item").first().waitFor(); await controlla("Prestito per titolo");
+  const uniq = [...new Set(problemi)];
+  assert(!uniq.length, uniq.join(" ; "));
+});
+
+prova("B93", "Il sito carica vendor.js e app.js con '?v=…' (per aggiornare la cache) e funziona lo stesso", ["AC-19.1"], async () => {
+  const html = fs.readFileSync(path.join(SITO, "index.html"), "utf8");
+  assert(/src="vendor\.js\?v=[^"]+"/.test(html) && /src="app\.js\?v=[^"]+"/.test(html), "index.html non usa ?v= per vendor.js e app.js");
+  const prima = tutteRichieste.length;
+  const p = await apri(); await libriVisibili(p);
+  const r = tutteRichieste.slice(prima);
+  assert(r.some(u => /\/app\.js\?v=/.test(u)) && r.some(u => /\/vendor\.js\?v=/.test(u)), "Richieste: " + r.filter(u => /\.js/.test(u)).join(", "));
+});
+
+prova("B94", "Scheda del libro su telefono (360 px): niente scorrimento di lato, pulsanti alti almeno 44 px, '🗑️' con etichetta", ["AC-18.1", "AC-18.2"], async () => {
+  const p = await apri({ user: "admin", viewport: { width: 360, height: 740 } });
+  await scheda(p, "Pinocchio"); await copieCaricate(p); await p.waitForTimeout(200);
+  await noScrollOrizzontale(p, "Scheda del libro");
+  const bassi = await p.evaluate(() => [...document.querySelectorAll("#app button:not(.link)")].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => "«" + (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 30) + "» " + Math.round(e.getBoundingClientRect().height) + "px"));
+  const senza = await p.evaluate(() => [...document.querySelectorAll("#app button")].filter(b => !b.getAttribute("aria-label") && !/[A-Za-zÀ-ú0-9]/.test(b.textContent)).map(b => b.textContent.trim()));
+  assert(!bassi.length && !senza.length, (bassi.length ? "Pulsanti bassi: " + bassi.join(", ") : "") + (senza.length ? " Senza etichetta: " + senza.join(", ") : ""));
+});
+
 prova("B71", "Nessun errore nella console del browser durante tutte le prove", ["AC-18.7"], async () => {
   const e = consoleErrori.filter(x => x.prova !== "B69");
   assert(!e.length, e.length + " errori, es.: " + e.slice(0, 5).map(x => x.prova + ": " + x.testo).join(" | "));
@@ -1105,6 +1426,7 @@ prova("B71", "Nessun errore nella console del browser durante tutte le prove", [
   const risultati = [];
   for (const p of PROVE) {
     if (SOLO && !SOLO.includes(p.id) && p.id !== "B71") continue;
+    if (SCELTE && !SCELTE.includes(p.id) && p.id !== "B71") continue;
     provaCorrente = p.id;
     const t0 = Date.now(); let esito = "superata", dettaglio = "";
     const prima = new Set(browser.contexts());

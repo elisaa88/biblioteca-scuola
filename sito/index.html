@@ -49,7 +49,7 @@ input.i:focus,select.i:focus,textarea.i:focus{border-color:var(--violet);outline
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .chip{flex:none;border:0;padding:9px 15px;min-height:44px;border-radius:999px;font-weight:800;font-size:.9rem;background:#fff;color:var(--ink);box-shadow:var(--shadow)}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff}
-.grid{display:grid;grid-template-columns:1fr;gap:10px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .book{background:#fff;border-radius:18px;padding:10px;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px}
 .book .info{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
 .book .cover{width:56px;flex:none;font-size:1.3rem}
@@ -117,7 +117,7 @@ input.i:focus,select.i:focus,textarea.i:focus{border-color:var(--violet);outline
 table.t{width:100%;border-collapse:collapse;font-size:.92rem}
 table.t td,table.t th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (min-width:760px){.app{padding-top:28px}.top h1{font-size:2rem}.grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}}
+@media (min-width:760px){.app{padding-top:28px}.top h1{font-size:2rem}.grid{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}}
 /* stampa delle tessere */
 .print{display:none}
 @media print{

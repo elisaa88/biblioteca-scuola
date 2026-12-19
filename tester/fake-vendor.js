@@ -8,6 +8,7 @@
     impostazioni: seed.impostazioni || [], profili: seed.profili || [], classi: seed.classi || [], mie_classi: seed.mie_classi || [],
     bambini: seed.bambini || [], libri: seed.libri || [], copie: seed.copie || [], prestiti: seed.prestiti || []
   };
+  db.prestiti.forEach(function (x) { if (x.per_adulto == null) x.per_adulto = false; if (x.adulto === undefined) x.adulto = null; if (x.adulto_nome === undefined) x.adulto_nome = null; });
   var accounts = seed.accounts || {};
   var nextId = 1000;
   var NOSTRE = "https://dbmbudlxtdbmcjdjcsdz.supabase.co/storage/v1/object/public/copertine/";
@@ -42,7 +43,11 @@
     bambini: function (r) { return staff() && miaClasse(r.classe); },
     libri: function () { return staff(); },
     copie: function () { return staff(); },
-    prestiti: function (r) { var b = byId("bambini", r.bambino); return staff() && b && miaClasse(b.classe); }
+    prestiti: function (r) {
+      if (!staff()) return false;
+      if (r.per_adulto) return r.adulto === uid() || catal();
+      var b = byId("bambini", r.bambino); return !!b && miaClasse(b.classe);
+    }
   };
   function visible(t) { if (!session) return []; return db[t].filter(function (r) { return READ[t](r); }); }
   var REL = { prestiti: { copie: "copia", bambini: "bambino" }, copie: { libri: "libro" } };
@@ -91,6 +96,7 @@
   Q.prototype.in = function (c, arr) { this.filters.push({ c: c, f: function (x) { return arr.some(function (a) { return same(a, x); }); } }); return this; };
   Q.prototype.order = function (c, o) { this.orders.push({ c: c, asc: !(o && o.ascending === false) }); return this; };
   Q.prototype.range = function (a, b) { this.rng = [a, b]; return this; };
+  Q.prototype.limit = function (n) { this.rng = [0, n - 1]; return this; };
   Q.prototype.maybeSingle = function () { this.mode = "maybe"; return this; };
   Q.prototype.single = function () { this.mode = "single"; return this; };
   Q.prototype.then = function (ok, ko) { var self = this; return wait().then(function () { try { return self.exec(); } catch (e) { return err(e.message); } }).then(ok, ko); };
@@ -257,7 +263,7 @@
       if (!miaClasse(b.classe)) return err("Questa tessera non è di una tua classe");
       var c = byId("copie", a.copia_id); if (!c || c.stato !== "ok") return err("Questa copia non si può prestare");
       if (db.prestiti.some(function (p) { return same(p.copia, a.copia_id) && p.restituito_il == null; })) return err("Questa copia è già in prestito");
-      var p = { id: ++nextId, copia: c.id, bambino: b.id, insegnante: uid(), prestato_il: new Date().toISOString(), scadenza: addDays(today(), db.impostazioni[0].giorni_prestito), restituito_il: null };
+      var p = { id: ++nextId, copia: c.id, bambino: b.id, per_adulto: false, adulto: null, adulto_nome: null, insegnante: uid(), prestato_il: new Date().toISOString(), scadenza: addDays(today(), db.impostazioni[0].giorni_prestito), restituito_il: null };
       db.prestiti.push(p); return { data: Object.assign({}, p), error: null };
     },
     presta_libro: function (q, a) {
@@ -268,6 +274,57 @@
         .sort(function (x, y) { return x.numero - y.numero; })[0];
       if (!cp) return err("Tutte le copie di questo libro sono in prestito");
       return RPC.presta(q, { copia_id: cp.id, bambino_id: a.bambino_id });
+    },
+    presta_a_me: function (q, a) {
+      if (!staff()) return err("Non hai i permessi");
+      var cp = db.copie.filter(function (c) { return same(c.libro, a.libro_id) && c.stato === "ok" && !db.prestiti.some(function (p) { return same(p.copia, c.id) && p.restituito_il == null; }); })
+        .sort(function (x, y) { return x.numero - y.numero; })[0];
+      if (!cp) return err("Tutte le copie di questo libro sono in prestito");
+      var nome = String(prof().nome || "").trim() || "Insegnante";
+      var p = { id: ++nextId, copia: cp.id, bambino: null, per_adulto: true, adulto: uid(), adulto_nome: nome, insegnante: uid(), prestato_il: new Date().toISOString(), scadenza: addDays(today(), db.impostazioni[0].giorni_prestito), restituito_il: null };
+      db.prestiti.push(p); return { data: Object.assign({}, p), error: null };
+    },
+    copie_libro: function (q, a) {
+      if (!session) return err("permission denied for function copie_libro");
+      if (!staff()) return { data: [], error: null };
+      var rows = db.copie.filter(function (c) { return same(c.libro, a.libro_id); }).sort(function (x, y) { return x.numero - y.numero; }).map(function (c) {
+        var p = db.prestiti.filter(function (x) { return same(x.copia, c.id) && x.restituito_il == null; })[0];
+        var b = p && !p.per_adulto ? byId("bambini", p.bambino) : null, vede = b && miaClasse(b.classe);
+        return { copia: c.id, numero: c.numero, stato: c.stato, in_prestito: !!p, scadenza: p ? p.scadenza : null,
+          bambino_numero: vede ? b.numero : null, classe: vede ? b.classe : null, adulto_nome: p && p.per_adulto ? (p.adulto_nome || "Insegnante") : null };
+      });
+      return { data: rows, error: null };
+    },
+    segna_copia: function (q, a) {
+      if (!catal()) return err("Non hai i permessi");
+      if (["ok", "persa", "rovinata"].indexOf(a.nuovo) < 0) return err("Stato non valido");
+      if (a.nuovo !== "ok") db.prestiti.forEach(function (p) { if (same(p.copia, a.copia_id) && p.restituito_il == null) p.restituito_il = new Date().toISOString(); });
+      var c = byId("copie", a.copia_id); if (c) c.stato = a.nuovo;
+      return { data: null, error: null };
+    },
+    togli_copia: function (q, a) {
+      if (!catal()) return err("Non hai i permessi");
+      if (db.prestiti.some(function (p) { return same(p.copia, a.copia_id) && p.restituito_il == null; })) return err("Questa copia è in prestito: prima registra la riconsegna.");
+      db.copie = db.copie.filter(function (c) { return !same(c.id, a.copia_id); }); window.__db.copie = db.copie;
+      return { data: null, error: null };
+    },
+    togli_libro: function (q, a) {
+      if (!catal()) return err("Non hai i permessi");
+      var ids = db.copie.filter(function (c) { return same(c.libro, a.libro_id); }).map(function (c) { return c.id; });
+      if (db.prestiti.some(function (p) { return ids.indexOf(p.copia) >= 0 && p.restituito_il == null; })) return err("Una copia di questo libro è in prestito: prima registra la riconsegna.");
+      var l = byId("libri", a.libro_id); if (!l) return { data: "", error: null };
+      db.libri = db.libri.filter(function (x) { return x !== l; }); window.__db.libri = db.libri;
+      // on delete cascade: copie e loro prestiti chiusi
+      db.prestiti = db.prestiti.filter(function (p) { return ids.indexOf(p.copia) < 0; }); window.__db.prestiti = db.prestiti;
+      db.copie = db.copie.filter(function (c) { return ids.indexOf(c.id) < 0; }); window.__db.copie = db.copie;
+      return { data: l.copertina || "", error: null };
+    },
+    collega_isbn: function (q, a) {
+      if (!staff()) return err("Non hai i permessi");
+      if (!/^[0-9]{13}$/.test(String(a.codice || ""))) return err("Codice non valido");
+      if (db.libri.some(function (l) { return l.isbn === a.codice; })) return err("Questo libro è già in catalogo.");
+      var l = byId("libri", a.libro_id); if (!l || l.isbn != null) return err("Questo libro ha già un codice.");
+      l.isbn = a.codice; return { data: null, error: null };
     },
     restituisci: function (q, a) {
       if (!staff()) return err("Non hai i permessi");

@@ -1,6 +1,6 @@
 # Registro delle decisioni – Biblioteca di scuola
 
-Autore: Donato (architetto) · 18 dicembre 2026
+Autore: Donato (architetto) · 18 dicembre 2026 · aggiornato il 19 dicembre 2026
 Ogni decisione: cosa abbiamo scelto, perché, cosa abbiamo scartato, cosa tenere d'occhio.
 
 ---
@@ -60,7 +60,7 @@ Ogni decisione: cosa abbiamo scelto, perché, cosa abbiamo scartato, cosa tenere
 - **Alternative:** salvare l'immagine dentro il database (pesante); Google Drive (permessi complicati);
   solo copertine online (molti buchi).
 - **Da tenere d'occhio:** le copertine online fanno arrivare a Google/Open Library l'IP dei dispositivi dei
-  bambini → in futuro copiare tutte le copertine nello storage (revisione, punto 13). Le copertine non devono
+  bambini → **superato da D11** (dal 19/12 tutte le copertine stanno nel nostro storage). Le copertine non devono
   mai ritrarre bambini (sono foto di libri: indicarlo a chi cataloga).
 
 ## D7 · Catalogo pubblico come funzione del database
@@ -93,3 +93,40 @@ Ogni decisione: cosa abbiamo scelto, perché, cosa abbiamo scartato, cosa tenere
   da regole RLS e da funzioni con controllo del ruolo; l'app nasconde solo i pulsanti.
 - **Perché:** l'app è un file pubblico che chiunque può modificare sul proprio telefono; solo il database è affidabile.
   Un utente disattivato perde i permessi alla richiesta successiva, senza dover chiudere la sessione.
+
+## D11 · Copertine solo dal nostro archivio, copiate da una funzione edge
+- **Decisione (19/12/2026):** il libro può avere solo una copertina del nostro bucket `copertine` (vincolo
+  `libri_copertina_nostra` nel database). Se chi cataloga non scatta la foto, il telefono chiama la funzione edge
+  `copia-copertina`, che scarica la copertina da Google Libri / Open Library e la salva da noi. Le copertine
+  esterne già presenti sono state svuotate.
+- **Perché:** i bambini aprono il catalogo dai loro dispositivi: così nessuna richiesta parte verso Google o Open
+  Library (niente IP dei minori fuori dall'UE). Il controllo sta nel database, quindi vale anche per chiamate dirette.
+- **Alternative:** lasciare le copertine esterne e scriverlo nell'informativa (più semplice, meno privacy); copiare
+  dal telefono (impossibile: i siti esterni non lo permettono, CORS); proxy di immagini (un servizio in più).
+- **Da tenere d'occhio:** la funzione edge si pubblica a parte, non con GitHub Actions; il vincolo contiene
+  l'indirizzo del progetto Supabase (se si cambia progetto, aggiornare vincolo e indirizzi insieme); le copertine
+  svuotate si possono recuperare con un pulsante (revisione 19/12, N10); per cancellare file dal telefono serve la
+  regola di lettura sullo storage (N6).
+
+## D12 · Prestiti alle insegnanti nella stessa tabella dei prestiti
+- **Decisione (19/12/2026):** "Lo prendo io" crea una riga in `prestiti` con `per_adulto = true`, `adulto` (id
+  dell'insegnante) e `adulto_nome` (copia del nome al momento del prestito), senza bambino. Il vincolo
+  `prestiti_chi` impone o un bambino o un'insegnante. Ogni insegnante vede i propri; chi cataloga vede tutti.
+- **Perché:** disponibilità, riconsegna, scadenze e "una copia, un prestito" funzionano uguali senza duplicare
+  codice; nessun dato dei bambini coinvolto.
+- **Alternative:** tabella separata per gli adulti (doppio lavoro su catalogo e riconsegna); tessera finta
+  "Insegnante" in una classe finta (confonde le classi e le statistiche).
+- **Da tenere d'occhio:** il nome dell'insegnante resta nel prestito anche se cambia nome o viene cancellata
+  (è un adulto della scuola: va bene, ed è cancellato dalla pulizia dopo 12 mesi); senza nome nel profilo si
+  legge solo "Insegnante" (revisione 19/12, N8).
+
+## D13 · Libri senza codice a barre: codice collegato al primo prestito
+- **Decisione (19/12/2026):** un libro catalogato senza ISBN può ricevere il codice la prima volta che
+  un'insegnante lo scansiona per un prestito (`collega_isbn`); in alternativa si presta cercandolo per titolo.
+- **Perché:** molti libri vecchi o donati non hanno codice in catalogo ma ce l'hanno stampato; così si "aggiusta"
+  il catalogo lavorando, senza una giornata di ricatalogazione.
+- **Alternative:** solo ricerca per titolo (più lento a ogni prestito); collegamento solo da parte della
+  bibliotecaria (più sicuro, ma rimanda il problema).
+- **Da tenere d'occhio:** un tocco sbagliato lega per sempre il codice al libro sbagliato → servono conferma,
+  elenco filtrato e "Togli il codice a barre" nella scheda (revisione 19/12, N1). Se gli errori capitano,
+  ripiegare sull'alternativa "solo la bibliotecaria collega".

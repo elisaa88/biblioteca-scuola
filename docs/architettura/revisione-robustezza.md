@@ -277,3 +277,228 @@ catalogazione disattivato durante il salvataggio; fotocamera negata gestita con 
 4. Punti 10, 11 (sicurezza) – prima di distribuire il codice della scuola.
 5. Punti 12, 13 (privacy) – da decidere con la dirigenza e scrivere nell'informativa.
 6. Il resto quando c'è tempo.
+
+---
+---
+
+# Seconda revisione – novità dopo il 18/12
+
+Autore: Donato (architetto) · 19 dicembre 2026
+Materiale controllato: diff da `3489ebd` a `949ef1e` (`sito/app.js`, `sito/index.html`, `supabase/schema.sql`,
+`supabase/functions/copia-copertina/index.ts`, `.github/workflows/sito.yml`) e il database vero
+(funzioni, regole RLS, permessi sulle colonne, vincoli, bucket, consulente di sicurezza, funzione edge pubblicata).
+Solo lettura: nessuna modifica al database né al sito.
+
+Gravità: **urgente** = dato sbagliato o rovinato in un caso normale; **consigliato** = scomodo, confuso o
+rischio basso ma reale; **facoltativo** = rifinitura.
+
+## Stato dei punti della prima revisione
+
+Risolti: 1 (pagina bianca), 2 (`presta_libro` nel database), 3 (link email: ora metodo "implicit" + messaggio
+di link scaduto), 4, 5, 6, 7 (`fetchT` 7 s), 8 in parte, 9 in parte, 11 (`cl_modifica` solo per chi cataloga),
+12 (`pulizia_privacy`), 13 (copertine solo dal nostro archivio), 14 (`unaVolta` su tutti gli `onclick`),
+15, 16 (regole con `(select …)` e indici), parte del 17 (`creato_da` dal database, privilegi predefiniti tolti ad `anon`).
+**Ancora aperti:** 10 (codice della scuola di 6 caratteri senza limite di tentativi – controllato sul database:
+`entra_con_codice` invariata), 17 (protezione password rubate, `presta_libro` non controlla se la classe è attiva,
+regola di lettura dello storage, CSP).
+
+## Riepilogo delle novità
+
+| # | Gravità | Problema in breve |
+|---|---|---|
+| N1 | urgente | Un'insegnante può dare per sbaglio il codice a barre al libro sbagliato (`collega_isbn`), senza conferma e senza modo di annullare |
+| N2 | urgente | Riconsegna: l'insegnante non vede i prestiti delle altre classi → con due copie fuori chiude il prestito sbagliato; i libri di altre classi "non risultano in prestito" |
+| N3 | consigliato | Riconsegna con la fotocamera: il libro ancora inquadrato fa sparire il "✅ Riconsegnato" e scrive "non risulta in prestito"; errori di rete scambiati per "non è in catalogo" |
+| N4 | consigliato | Dopo il prestito si torna al passo 1: per il secondo libro dello stesso bambino bisogna ri-scegliere classe e bambino |
+| N5 | consigliato | "Cercalo per titolo" nel prestito: non dice quali libri sono disponibili, si ferma a 1000 libri, la ricerca non ignora gli accenti |
+| N6 | consigliato | Le copertine dei libri tolti (e quelle sostituite) restano online: manca la regola di lettura sullo storage, la cancellazione dal telefono non fa niente |
+| N7 | consigliato | Codice della scuola (punto 10): ora conta di più, perché un'insegnante può collegare codici, prendere libri a suo nome e chiudere prestiti di tutti |
+| N8 | consigliato | Prestiti "Lo prendo io" di insegnanti senza nome: tutti risultano "Insegnante", non si sa chi ha il libro |
+| N9 | facoltativo | Funzione `copia-copertina`: due chiamate insieme lasciano un file orfano; i redirect non sono ricontrollati |
+| N10 | facoltativo | Copertine perse con la migrazione: i libri catalogati prima non hanno più copertina |
+| N11 | facoltativo | "Copia persa" chiude il prestito come se fosse stato riconsegnato |
+| N12 | facoltativo | Altre rifiniture (elenco in fondo) |
+
+Cose **fatte bene** nelle novità: tutte le funzioni nuove (`collega_isbn`, `copie_libro`, `segna_copia`,
+`togli_copia`, `togli_libro`, `presta_a_me`, `pulizia_privacy`) sono `security definer` con `search_path` fisso,
+controllano il ruolo dentro e – verificato sul database – **non** sono eseguibili da `anon`; `copie_libro` mostra
+il bambino solo alle insegnanti della sua classe ("a un'altra classe" alle altre); il vincolo `prestiti_chi`
+impedisce prestiti senza nessuno o con bambino e insegnante insieme; il vincolo `libri_copertina_nostra` rende
+impossibile (anche con chiamate dirette) mettere copertine esterne → nessun IP dei bambini verso Google/Open Library;
+il bucket accetta solo JPEG fino a 400 KB; la funzione edge controlla `posso_catalogare` con il token dell'utente,
+ha l'elenco dei siti ammessi, tempo massimo 8 s, controllo di tipo e dimensione, CORS solo dal nostro sito, e la
+versione pubblicata è identica a quella nel repository; `presta_libro`, `presta_a_me` e `aggiungi_copia` usano lo
+stesso blocco per libro (niente doppi prestiti della stessa copia); `togli_copia`/`togli_libro` rifiutano copie in
+prestito; ogni pulsante ignora il doppio tocco; `?v=` nel workflow fa scaricare ai telefoni la versione nuova.
+
+---
+
+## N1. Codice a barre collegato al libro sbagliato — URGENTE
+
+- **Cosa succede:** un'insegnante scansiona un libro che non è in catalogo (o che la bibliotecaria ha catalogato
+  con un altro ISBN, per esempio un'altra edizione). L'app mostra l'elenco di **tutti** i libri catalogati senza
+  codice e dice "toccalo". Se ne tocca uno sbagliato (elenchi lunghi, titoli simili), `collega_isbn` scrive per
+  sempre quel codice sul libro sbagliato e fa subito il prestito. Da quel momento: ogni scansione di quel codice
+  presta il titolo sbagliato; quando la bibliotecaria catalogherà il libro vero, l'app dirà "È già in catalogo:
+  diventa la copia n. 2" e aggiungerà la copia **al libro sbagliato**. Nell'app non c'è modo di togliere il codice.
+- **Dove:** `app.js` righe 807-834 (`senzaCodice`, tocco singolo alla riga 821-822); `schema.sql`
+  `collega_isbn` (eseguibile da qualsiasi insegnante, nessuna traccia di chi l'ha fatto).
+- **Correzione:**
+  1. Riga 822: prima di `collega_isbn` chiedere conferma con il titolo:
+     `if (isbn && !confirm("Il codice " + isbn + " è proprio di \"" + b.titolo + "\"? Lo salvo per sempre su questo libro.")) return;`
+  2. Mostrare l'elenco dei libri senza codice **solo dopo** che l'insegnante ha scritto almeno 2 lettere del titolo
+     (non tutto l'elenco subito), così sceglie tra pochi titoli giusti.
+  3. Nella scheda del libro (`vistaLibro`, solo per chi cataloga), se il libro ha ISBN, pulsante
+     "Togli il codice a barre" → `sb.from("libri").update({ isbn: null }).eq("id", b.id)` (permesso già dato dal
+     database: colonna `isbn` aggiornabile da chi cataloga).
+  4. Nel database, registrare chi ha collegato: `alter table libri add column isbn_collegato_da uuid;` e in
+     `collega_isbn` `update … set isbn = codice, isbn_collegato_da = auth.uid() …`. Facoltativo: permettere il
+     collegamento solo a chi cataloga e, per le insegnanti, fare solo il prestito senza salvare il codice.
+
+## N2. Riconsegna di libri di altre classi — URGENTE
+
+- **Cosa succede:** al banco della biblioteca un'insegnante (non bibliotecaria) riceve i libri. Le regole
+  (`pre_leggi`) le fanno vedere solo i prestiti delle **sue** classi:
+  (a) scansiona un libro prestato a un'altra classe → "non risulta in prestito (o non a una tua classe)": non può
+  chiuderlo, anche se il database glielo permetterebbe (`restituisci` vale per tutti);
+  (b) caso peggiore: il libro ha 2 copie fuori, una a un suo bambino e una a un'altra classe. Il libro riportato è
+  quello dell'altra classe, ma l'app ne vede uno solo e **chiude subito il prestito del suo bambino** (riga 875,
+  `if (lista.length === 1) return rendi(lista[0])`). Risultato: il suo bambino risulta senza libro, l'altro ancora con il libro.
+- **Dove:** `app.js` righe 856-881 (`pannelloRendi`, lettura da `prestiti`) e l'elenco righe 897-901.
+- **Correzione (senza toccare il database):** nella scansione usare `copie_libro`, che vede **tutte** le copie in
+  prestito del libro, anche di altre classi (senza dire quale bambino):
+  ```js
+  var r = await sb.rpc("copie_libro", { libro_id: l.data.id });
+  if (r.error) throw r.error;
+  var fuori = r.data.filter(function (c) { return c.in_prestito; });
+  if (!fuori.length) return res.appendChild(h("p", { class: "msg info" }, "\"" + l.data.titolo + "\" non risulta in prestito."));
+  if (fuori.length === 1) return rendi({ copia: fuori[0].copia });
+  // più copie fuori: si chiede chi lo riporta
+  fuori.forEach(function (c) {
+    var chi = c.adulto_nome ? "👩‍🏫 " + c.adulto_nome
+      : c.bambino_numero ? (function (cl) { return animale(cl.animale).e + " " + codiceBimbo({ numero: c.bambino_numero }, cl); })(classe(c.classe) || {})
+      : "Un bambino di un'altra classe (copia n. " + c.numero + ")";
+    res.appendChild(h("button", { class: "item", type: "button", onclick: function () { return rendi({ copia: c.copia }); } }, h("div", { class: "grow" }, h("b", null, chi))));
+  });
+  ```
+  (`rendi` usa già solo `x.copia`.) Per l'elenco sotto la fotocamera si può lasciare "solo le mie classi", ma
+  scriverlo chiaramente: "Qui vedi i prestiti delle tue classi: per gli altri inquadra il libro".
+
+## N3. Riconsegna con la fotocamera: messaggi che si sovrascrivono — CONSIGLIATO
+
+- **Cosa vede l'utente:** inquadra il libro → "✅ Riconsegnato". Tiene il libro davanti alla fotocamera ancora
+  3 secondi → lo scanner lo rilegge (il blocco dei doppioni dura 2,5 s) → il messaggio diventa "non risulta in
+  prestito". Pensa che non abbia funzionato. Con rete assente compare "Questo libro non è in catalogo".
+- **Dove:** `app.js` righe 859-879: lo scanner non va in pausa durante l'elaborazione; `l.error` e `r.error`
+  non controllati; manca `try/catch` (un errore di rete non mostra niente).
+- **Correzione:** all'inizio della funzione `cam.pause(true)` e alla fine (anche in caso di errore)
+  `setTimeout(function () { cam.pause(false); }, 1500)`; ricordare l'ultimo ISBN riconsegnato e, se torna entro
+  10 secondi, ignorarlo; `if (l.error) throw l.error;` e `try { … } catch (e) { res.appendChild(h("p", { class: "msg no" }, errMsg(e))); }`.
+
+## N4. Secondo libro allo stesso bambino — CONSIGLIATO (facilità d'uso)
+
+- **Cosa vede l'utente:** Volpe 13 prende due libri. Dopo il primo l'app torna a "1 · Chi prende il libro?":
+  deve riscegliere la classe e il bambino. La lista "Libri di Volpe 13" e il pulsante "✔ Fatto, prossimo bambino"
+  non si vedono quasi mai.
+- **Dove:** `app.js` riga 803 (`presta` → `vai(… { fatto })`) e righe 762-764.
+- **Correzione:** passare anche chi ha preso il libro: `vai("scansiona", { modo: "presta", fatto: …, ultimo: adulto ? { adulto: true } : { bimbo: bimbo } })`
+  e sotto il messaggio verde mettere il pulsante
+  `h("button", { class: "btn w", onclick: function () { vai("scansiona", Object.assign({ modo: "presta" }, S.opts.ultimo)); } }, "➕ Un altro libro a " + nome)`.
+  Ricordare anche la classe scelta l'ultima volta (`S.ultimaClasse`) e preselezionarla nel menu: per una classe
+  intera si risparmiano due tocchi a bambino.
+
+## N5. "Libro senza codice? Cercalo per titolo" — CONSIGLIATO
+
+- **Cosa vede l'utente:** con 100 libri cerca per titolo e lo trova (bene), ma non sa se c'è: tocca un libro
+  con tutte le copie fuori e solo dopo legge l'errore. Scrivendo "perche" non trova "Perché…" (accenti).
+  Oltre 1000 libri l'elenco si taglia senza avviso.
+- **Dove:** `app.js` righe 809-821 (`select … limit(1000)` sulla tabella `libri`).
+- **Correzione:** usare `catalogoCache || await leggiCatalogo()` (già paginato e con `disponibili`), filtrare con
+  una funzione `norm(s) { return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }`,
+  mettere prima i disponibili e mostrare accanto "🟢 c'è" / "🔴 in prestito" (stesso badge del catalogo).
+  Per il caso con codice letto (`isbn`) filtrare `!b.isbn`. Stessa funzione `norm` anche nel catalogo e nella riconsegna.
+
+## N6. Copertine che restano online dopo la cancellazione — CONSIGLIATO
+
+- **Cosa succede:** "Togli il libro" e "Cambia la foto" chiedono allo storage di cancellare il vecchio file, ma
+  Supabase per cancellare vuole anche il permesso di **lettura** (`select`) su `storage.objects`, che non c'è
+  (verificato: esistono solo `copertine_carica` e `copertine_cancella`). La cancellazione fallisce in silenzio
+  (`.then(function(){}, function(){})`) e il file resta pubblico. Non è un dato dei bambini, ma una foto
+  sbagliata (es. con una mano o un volto) non si riesce più a togliere dall'app.
+- **Correzione (SQL, da applicare e copiare in `schema.sql`):**
+  ```sql
+  drop policy if exists copertine_leggi on storage.objects;
+  create policy copertine_leggi on storage.objects for select to authenticated
+    using (bucket_id = 'copertine' and (select public.posso_catalogare()));
+  ```
+  (il bucket è già pubblico per vedere le immagini: questa regola serve solo a elencare/cancellare).
+  In `app.js` righe 255 e 451 mostrare un avviso se la cancellazione restituisce errore o 0 file.
+
+## N7. Codice della scuola ancora debole — CONSIGLIATO (sicurezza)
+
+- Punto 10 della prima revisione, ancora aperto (codice di 6 caratteri esadecimali, tentativi illimitati).
+  Con le novità un estraneo entrato come "insegnante" potrebbe anche: collegare codici sbagliati ai libri (N1),
+  prendere libri a suo nome (`presta_a_me`), chiudere prestiti di tutti (`restituisci`).
+- **Correzione:** quella del punto 10: codice di almeno 8 caratteri lettere+numeri e limite di 5 tentativi l'ora;
+  oppure nuovi utenti "non attivi" finché l'amministratore non li attiva.
+
+## N8. "Lo prendo io" senza nome — CONSIGLIATO
+
+- **Dove:** `presta_a_me` scrive `adulto_nome = coalesce(nome, 'Insegnante')`; il nome nel profilo è facoltativo.
+- **Cosa vede l'utente:** nella scheda del libro e in Riconsegna più righe "👩‍🏫 Insegnante": la bibliotecaria
+  non sa chi sollecitare.
+- **Correzione:** nella vista del prestito "Lo prendo io", se `S.profilo.nome` è vuoto chiedere il nome prima
+  (campo in pagina, salvato con `sb.from("profili").update({ nome }).eq("id", S.session.user.id)`); in
+  `presta_a_me` usare come riserva la parte dell'email prima della "@" (dato di un adulto, non di un bambino).
+
+## N9. Funzione `copia-copertina` — FACOLTATIVO
+
+- Due chiamate quasi insieme per lo stesso libro (doppio salvataggio, due bibliotecarie): entrambe vedono
+  `copertina` vuota, caricano due file e l'ultima vince → un file orfano. Correzione: riga
+  `admin.from("libri").update({ copertina: pub }).eq("id", id).eq("copertina", "")` e, se non aggiorna righe,
+  cancellare il file appena caricato.
+- `redirect: "follow"`: l'elenco dei siti ammessi è controllato solo sul primo indirizzo (Open Library rimanda ad
+  archive.org, quindi serve seguire). Rischio basso (sono siti noti); per rigore: `redirect: "manual"`, leggere
+  `Location` e accettare solo `*.archive.org`, `*.googleusercontent.com`.
+- Il file viene scaricato tutto prima di controllare la dimensione: controllare prima `content-length` (> 400000 → scarta).
+- Il vincolo `libri_copertina_nostra` contiene l'indirizzo del progetto: se un giorno il database venisse
+  spostato in un altro progetto Supabase, vincolo e indirizzi delle copertine vanno aggiornati insieme (annotato in D11).
+
+## N10. Copertine dei libri catalogati prima — FACOLTATIVO
+
+- La migrazione ha svuotato tutte le copertine esterne (oggi: 1 libro su 2 ha ISBN ma nessuna copertina).
+- **Correzione:** in "Altro", per l'amministratore, pulsante "Recupera le copertine mancanti" che per ogni libro
+  con ISBN e senza copertina chiama `copia-copertina` (uno alla volta, una pausa di 1 s tra l'uno e l'altro per
+  rispetto di Open Library) e alla fine dice quante ne ha trovate.
+
+## N11. Copia persa = prestito "riconsegnato" — FACOLTATIVO
+
+- `segna_copia(…, 'persa')` chiude il prestito mettendo `restituito_il = now()`: nello storico sembra
+  riconsegnato. Per le statistiche (e per parlarne con la famiglia tramite l'insegnante) aggiungere
+  `alter table prestiti add column esito text not null default 'reso' check (esito in ('reso','perso'));`
+  e in `segna_copia` scrivere `esito = 'perso'`.
+
+## N12. Rifiniture
+
+- La vecchia funzione `presta(copia_id, bambino_id)` non è più usata dall'app ma è ancora eseguibile: si può
+  togliere (`drop function public.presta(bigint, bigint);`) per avere meno porte aperte.
+- `togli_copia`/`togli_libro` cancellano anche lo storico dei prestiti di quelle copie (`on delete cascade`):
+  va bene per la privacy, ma le statistiche dei libri tolti spariscono. Da sapere, non da cambiare.
+- Le conferme usano `confirm()`: in alcuni browser interni (aperto da WhatsApp/Telegram) non compare e la risposta
+  è "no" → il pulsante sembra non fare niente. Consigliare nell'informativa di aprire l'app da Chrome/Safari o
+  dall'icona in home; più avanti sostituire con una piccola finestra nella pagina.
+- `?v=` nel workflow: bene per `app.js` e `vendor.js`. `index.html` stesso resta in memoria su GitHub Pages fino a
+  10 minuti: dopo una pubblicazione, aspettare 10 minuti prima di dire alle insegnanti "ricaricate".
+  Aprendo `sito/index.html` in locale si vede `?v=__V__`: è normale.
+- Riconsegna e Prestiti leggono i prestiti aperti senza `range()`: oltre 1000 prestiti aperti l'elenco si taglia
+  (improbabile).
+- `presta_libro` e `presta_a_me` non controllano che la copia/libro non sia in una classe chiusa, né un numero
+  massimo di libri per bambino: decidere con le insegnanti se serve un limite (es. 2 libri).
+
+## Ordine di lavoro consigliato (seconda revisione)
+
+1. N1 (conferma + "Togli il codice") e N2 (riconsegna con `copie_libro`) – prima dei prestiti veri con tutte le insegnanti.
+2. N3, N4, N5 – facilità d'uso al banco, poche righe ciascuno.
+3. N6 (una regola SQL) e N7 (codice della scuola) – prima di distribuire il codice.
+4. N8 – insieme a N4.
+5. Il resto quando c'è tempo.

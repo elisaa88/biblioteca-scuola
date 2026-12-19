@@ -1,0 +1,460 @@
+{
+ "_leggimi": "Batterie di prove per funzionalità. 'prove': a quali batterie appartiene ogni prova. 'codice': sezioni di sito/app.js → batterie ('*' = tutte). 'file': altri file → batterie. 'fumo': prove che girano sempre.",
+ "batterie": {
+  "catalogo": {
+   "nome": "🏠 Catalogo"
+  },
+  "accesso": {
+   "nome": "🔑 Accesso"
+  },
+  "catalogazione": {
+   "nome": "📚 Catalogazione"
+  },
+  "prestiti": {
+   "nome": "🤝 Prestiti"
+  },
+  "riconsegna": {
+   "nome": "↩️ Riconsegna"
+  },
+  "classi": {
+   "nome": "🎫 Classi e tessere"
+  },
+  "amministrazione": {
+   "nome": "⚙️ Amministrazione"
+  },
+  "interfaccia": {
+   "nome": "📱 Interfaccia"
+  }
+ },
+ "fumo": [
+  "B01",
+  "B09",
+  "B16",
+  "B39",
+  "B47",
+  "B71"
+ ],
+ "prove": {
+  "B01": [
+   "catalogo"
+  ],
+  "B02": [
+   "catalogo"
+  ],
+  "B03": [
+   "catalogo"
+  ],
+  "B04": [
+   "catalogo"
+  ],
+  "B05": [
+   "catalogo"
+  ],
+  "B06": [
+   "accesso"
+  ],
+  "B07": [
+   "accesso"
+  ],
+  "B08": [
+   "accesso"
+  ],
+  "B09": [
+   "accesso"
+  ],
+  "B10": [
+   "accesso"
+  ],
+  "B11": [
+   "accesso"
+  ],
+  "B12": [
+   "accesso"
+  ],
+  "B13": [
+   "accesso"
+  ],
+  "B14": [
+   "accesso"
+  ],
+  "B15": [
+   "interfaccia"
+  ],
+  "B16": [
+   "catalogazione"
+  ],
+  "B17": [
+   "catalogazione"
+  ],
+  "B18": [
+   "catalogazione"
+  ],
+  "B19": [
+   "catalogazione"
+  ],
+  "B20": [
+   "catalogazione"
+  ],
+  "B21": [
+   "catalogazione"
+  ],
+  "B22": [
+   "catalogazione"
+  ],
+  "B23": [
+   "catalogazione"
+  ],
+  "B24": [
+   "catalogazione"
+  ],
+  "B25": [
+   "catalogazione"
+  ],
+  "B26": [
+   "catalogo",
+   "catalogazione"
+  ],
+  "B27": [
+   "catalogazione"
+  ],
+  "B28": [
+   "catalogazione"
+  ],
+  "B29": [
+   "catalogazione"
+  ],
+  "B30": [
+   "catalogazione"
+  ],
+  "B31": [
+   "catalogazione"
+  ],
+  "B32": [
+   "prestiti"
+  ],
+  "B33": [
+   "classi"
+  ],
+  "B34": [
+   "classi"
+  ],
+  "B35": [
+   "classi"
+  ],
+  "B36": [
+   "classi"
+  ],
+  "B37": [
+   "classi"
+  ],
+  "B38": [
+   "classi"
+  ],
+  "B39": [
+   "prestiti"
+  ],
+  "B40": [
+   "prestiti",
+   "classi"
+  ],
+  "B41": [
+   "prestiti"
+  ],
+  "B42": [
+   "prestiti"
+  ],
+  "B43": [
+   "prestiti"
+  ],
+  "B44": [
+   "prestiti"
+  ],
+  "B45": [
+   "prestiti"
+  ],
+  "B46": [
+   "catalogo",
+   "prestiti",
+   "riconsegna"
+  ],
+  "B47": [
+   "riconsegna"
+  ],
+  "B48": [
+   "riconsegna"
+  ],
+  "B49": [
+   "riconsegna"
+  ],
+  "B50": [
+   "riconsegna"
+  ],
+  "B51": [
+   "prestiti"
+  ],
+  "B52": [
+   "prestiti"
+  ],
+  "B53": [
+   "prestiti",
+   "riconsegna"
+  ],
+  "B54": [
+   "prestiti"
+  ],
+  "B55": [
+   "amministrazione"
+  ],
+  "B56": [
+   "amministrazione"
+  ],
+  "B57": [
+   "amministrazione"
+  ],
+  "B58": [
+   "accesso",
+   "amministrazione"
+  ],
+  "B59": [
+   "amministrazione"
+  ],
+  "B60": [
+   "classi"
+  ],
+  "B61": [
+   "interfaccia"
+  ],
+  "B62": [
+   "prestiti"
+  ],
+  "B63": [
+   "interfaccia"
+  ],
+  "B64": [
+   "interfaccia"
+  ],
+  "B65": [
+   "catalogo",
+   "interfaccia"
+  ],
+  "B66": [
+   "interfaccia"
+  ],
+  "B67": [
+   "catalogo"
+  ],
+  "B68": [
+   "catalogo"
+  ],
+  "B69": [
+   "interfaccia"
+  ],
+  "B70": [
+   "accesso",
+   "amministrazione"
+  ],
+  "B71": [
+   "interfaccia"
+  ],
+  "B72": [
+   "interfaccia"
+  ],
+  "B73": [
+   "accesso"
+  ],
+  "B74": [
+   "amministrazione"
+  ],
+  "B75": [
+   "prestiti",
+   "interfaccia"
+  ],
+  "B76": [
+   "catalogazione"
+  ],
+  "B77": [
+   "accesso",
+   "amministrazione"
+  ],
+  "B78": [
+   "catalogo"
+  ],
+  "B79": [
+   "catalogo"
+  ],
+  "B80": [
+   "catalogo"
+  ],
+  "B81": [
+   "catalogo",
+   "catalogazione"
+  ],
+  "B82": [
+   "catalogo",
+   "catalogazione"
+  ],
+  "B83": [
+   "catalogo",
+   "catalogazione"
+  ],
+  "B84": [
+   "catalogo",
+   "catalogazione"
+  ],
+  "B85": [
+   "prestiti"
+  ],
+  "B86": [
+   "prestiti",
+   "catalogazione"
+  ],
+  "B87": [
+   "prestiti",
+   "catalogazione"
+  ],
+  "B88": [
+   "prestiti"
+  ],
+  "B89": [
+   "prestiti",
+   "riconsegna"
+  ],
+  "B90": [
+   "prestiti",
+   "classi"
+  ],
+  "B91": [
+   "riconsegna"
+  ],
+  "B92": [
+   "interfaccia",
+   "catalogo"
+  ],
+  "B93": [
+   "interfaccia"
+  ],
+  "B94": [
+   "interfaccia",
+   "catalogo"
+  ]
+ },
+ "codice": {
+  "impostazioni": "*",
+  "piccoli aiuti": "*",
+  "stato": "*",
+  "avvio": "*",
+  "inizio": "*",
+  "ISBN": [
+   "catalogazione",
+   "prestiti",
+   "riconsegna"
+  ],
+  "foto della copertina": [
+   "catalogazione",
+   "catalogo"
+  ],
+  "scanner": [
+   "catalogazione",
+   "prestiti",
+   "riconsegna"
+  ],
+  "intestazione e barra in basso": [
+   "interfaccia",
+   "accesso"
+  ],
+  "scheda di un libro": [
+   "catalogo"
+  ],
+  "catalogo": [
+   "catalogo"
+  ],
+  "accesso": [
+   "accesso"
+  ],
+  "scansiona": [
+   "catalogazione",
+   "prestiti",
+   "riconsegna"
+  ],
+  "catalogare": [
+   "catalogazione"
+  ],
+  "trovare un bambino": [
+   "prestiti",
+   "classi"
+  ],
+  "prestito": [
+   "prestiti"
+  ],
+  "riconsegna": [
+   "riconsegna"
+  ],
+  "prestiti in corso": [
+   "prestiti",
+   "riconsegna"
+  ],
+  "tessere e classi": [
+   "classi"
+  ],
+  "altro": [
+   "amministrazione",
+   "accesso"
+  ]
+ },
+ "file": [
+  {
+   "percorso": "sito/app.js",
+   "batterie": "*"
+  },
+  {
+   "percorso": "sito/index.html",
+   "batterie": [
+    "interfaccia"
+   ]
+  },
+  {
+   "percorso": "sito/fonts/",
+   "batterie": [
+    "interfaccia"
+   ]
+  },
+  {
+   "percorso": "sito/manifest.webmanifest",
+   "batterie": [
+    "interfaccia"
+   ]
+  },
+  {
+   "percorso": "sito/vendor.js",
+   "batterie": "*"
+  },
+  {
+   "percorso": "supabase/",
+   "batterie": "*"
+  },
+  {
+   "percorso": "tester/run-tests.js",
+   "batterie": "*"
+  },
+  {
+   "percorso": "tester/fake-vendor.js",
+   "batterie": "*"
+  },
+  {
+   "percorso": "tester/batterie.json",
+   "batterie": "*"
+  },
+  {
+   "percorso": "tester/impatto.js",
+   "batterie": "*"
+  },
+  {
+   "percorso": ".github/workflows/",
+   "batterie": "*"
+  },
+  {
+   "percorso": "tester/dashboard.js",
+   "batterie": []
+  }
+ ]
+}
