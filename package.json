@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node tester/run-tests.js && node tester/esegui-bdd.js",
     "test:e2e": "node tester/run-tests.js",
-    "test:bdd": "node tester/esegui-bdd.js"
+    "test:bdd": "node tester/esegui-bdd.js",
+    "test:vedi": "node tester/esegui-bdd.js --vedi"
   },
   "devDependencies": {
     "@cucumber/cucumber": "13.3.0",

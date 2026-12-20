@@ -13,7 +13,10 @@ const ROOT = path.join(__dirname, "..");
 const SITO = path.join(ROOT, "sito");
 const FAKE_VENDOR = fs.readFileSync(path.join(__dirname, "fake-vendor.js"), "utf8");
 // prove da far girare: dalla riga di comando (B16,B17) oppure da PROVE (scelte dall'analisi d'impatto in CI)
-const SOLO = process.argv[2] ? process.argv[2].split(",") : null;
+// --vedi: apre il browser con la finestra e rallenta ogni azione, per guardare la prova (in locale)
+if (process.argv.includes("--vedi")) process.env.VEDI = "1";
+const ARGS = process.argv.slice(2).filter(a => a !== "--vedi");
+const SOLO = ARGS[0] ? ARGS[0].split(",") : null;
 const SCELTE = !SOLO && process.env.PROVE ? process.env.PROVE.split(",").filter(Boolean) : null;
 
 /* ---------- immagini PNG create nel test ---------- */
@@ -1112,7 +1115,7 @@ prova("B71", "Nessun errore nella console del browser durante tutte le prove", [
 
 /* ---------- strumenti usati anche dalle prove Cucumber (tester/steps) ---------- */
 let server;
-async function avvia() { server = await avviaServer(); BASE = "http://127.0.0.1:" + server.address().port; browser = await chromium.launch(); }
+async function avvia() { server = await avviaServer(); BASE = "http://127.0.0.1:" + server.address().port; browser = await chromium.launch(process.env.VEDI ? { headless: false, slowMo: 400 } : {}); }
 async function ferma() { if (browser) await browser.close(); if (server) server.close(); }
 module.exports = { avvia, ferma, apri, assert, vedo, toast, scan, scanPoi, apriTessera, gen, db, tab, libriVisibili, giorno, dataIt, isbn13,
   scheda, copieCaricate, riga, libroAtlanteConCopie, consoleErrori, esterne,
@@ -1129,7 +1132,7 @@ if (require.main === module) (async () => {
     const t0 = Date.now(); let esito = "superata", dettaglio = "";
     const prima = new Set(browser.contexts());
     try {
-      await Promise.race([p.fn(), new Promise((_, ko) => setTimeout(() => ko(new Error("tempo scaduto (30 s)")), 30000))]);
+      await Promise.race([p.fn(), new Promise((_, ko) => setTimeout(() => ko(new Error("tempo scaduto")), process.env.VEDI ? 120000 : 30000))]);
     } catch (e) {
       esito = "fallita"; dettaglio = String(e.message || e).split("\n")[0].slice(0, 700);
       if (process.env.DEBUG) for (const c of browser.contexts()) if (!prima.has(c)) for (const pg of c.pages()) {

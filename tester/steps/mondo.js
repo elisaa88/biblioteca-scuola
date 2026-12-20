@@ -5,7 +5,7 @@
 const { setWorldConstructor, setDefaultTimeout, BeforeAll, AfterAll, Before, After } = require("@cucumber/cucumber");
 const T = require("../run-tests.js");
 
-setDefaultTimeout(30 * 1000);
+setDefaultTimeout((process.env.VEDI ? 120 : 30) * 1000);   // con --vedi ogni azione è rallentata
 
 // nomi dei ruoli nelle frasi → account della scuola di prova
 const RUOLI = { amministratore: "admin", bibliotecario: "bib", insegnante: "ins" };

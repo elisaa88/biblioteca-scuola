@@ -11,7 +11,10 @@ const FEATURES = path.join(__dirname, "features");
 const RISULTATI = path.join(__dirname, "risultati.json");
 const REPORT = path.join(__dirname, "cucumber.json");
 
-const SOLO = process.argv[2] ? process.argv[2].split(",").filter(Boolean) : null;
+// --vedi: apre il browser con la finestra e rallenta ogni azione (in locale)
+if (process.argv.includes("--vedi")) process.env.VEDI = "1";
+const ARGS = process.argv.slice(2).filter(a => a !== "--vedi");
+const SOLO = ARGS[0] ? ARGS[0].split(",").filter(Boolean) : null;
 const SCELTE = !SOLO && process.env.PROVE ? process.env.PROVE.split(",").filter(Boolean) : null;
 
 // numeri di prova presenti nei .feature (@B47…)

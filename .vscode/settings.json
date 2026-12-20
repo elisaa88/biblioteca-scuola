@@ -1,0 +1,4 @@
+{
+  "cucumber.features": ["tester/features/**/*.feature"],
+  "cucumber.glue": ["tester/steps/**/*.js"]
+}
