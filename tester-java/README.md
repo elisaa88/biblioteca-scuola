@@ -49,7 +49,7 @@ non toccano mai i dati veri su Supabase.
    Così nel `.feature` le frasi diventano cliccabili: **Ctrl+clic** (⌘+clic sul Mac) su una frase porta al metodo Java.
 6. Scarica il browser di Playwright, una volta sola. Nel terminale di IntelliJ (in basso), dentro `tester-java`:
    ```
-   mvn exec:java -e -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
+   mvn exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
    ```
 
 ## Far girare le prove

@@ -4,7 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const [risFile, storiaFile, outDir, commit = "", runUrl = "", impFile = ""] = process.argv.slice(2);
+const [risFile, storiaFile, outDir, commit = "", runUrl = "", impFile = "", javaFile = ""] = process.argv.slice(2);
 let conf = { batterie: {}, prove: {}, fumo: [] };
 try { conf = JSON.parse(fs.readFileSync(path.join(__dirname, "batterie.json"), "utf8")); } catch (e) {}
 let imp = { tutte: true, batterie: Object.keys(conf.batterie), motivi: [] };
@@ -14,6 +14,29 @@ let storia = [];
 try { if (storiaFile && storiaFile !== "-") storia = JSON.parse(fs.readFileSync(storiaFile, "utf8")); } catch (e) { storia = []; }
 if (!Array.isArray(storia)) storia = [];
 
+// risultati della versione Java (Cucumber-JVM, report json): una sezione a parte, NON sommata alle prove JavaScript
+let java = null;
+if (javaFile) {
+  try {
+    const scenari = [];
+    JSON.parse(fs.readFileSync(javaFile, "utf8")).forEach(f => (f.elements || []).filter(e => e.type === "scenario").forEach(e => {
+      const passi = e.steps || [];
+      const ko = passi.find(x => x.result && x.result.status !== "passed");
+      const tag = (e.tags || []).map(t => t.name);
+      scenari.push({
+        id: (tag.find(t => /^@B\d+$/.test(t)) || "").slice(1), descrizione: e.name, esito: ko ? "fallita" : "superata",
+        dettaglio: ko ? (ko.result.error_message || ko.result.status).split("\n")[0].slice(0, 300) : "",
+        ms: Math.round(passi.reduce((a, x) => a + ((x.result && x.result.duration) || 0), 0) / 1e6),
+        gherkin: passi.map(x => x.keyword.trim() + " " + x.name), feature: f.uri ? f.uri.split("/").pop() : ""
+      });
+    }));
+    if (!scenari.length) throw new Error("nessuno scenario nel report");
+    java = { totale: scenari.length, superate: scenari.filter(x => x.esito === "superata").length, scenari };
+    java.fallite = java.totale - java.superate;
+  } catch (e) {
+    java = { totale: 0, superate: 0, fallite: 1, scenari: [], errore: "Le prove Java non hanno prodotto risultati (" + e.message + "): guarda il registro su GitHub" };
+  }
+}
 const durata = ris.prove.reduce((a, p) => a + (p.ms || 0), 0);
 const requisiti = new Set(), reqKo = new Set();
 ris.prove.forEach(p => (p.requisiti || []).forEach(r => { requisiti.add(r); if (p.esito !== "superata") reqKo.add(r); }));
@@ -40,7 +63,7 @@ fs.writeFileSync(path.join(outDir, "storia.json"), JSON.stringify(storia, null, 
 fs.writeFileSync(path.join(outDir, "risultati.json"), JSON.stringify(ris, null, 1));
 
 // distintivo (badge) come quelli di GitHub
-const okTutto = ris.fallite === 0;
+const okTutto = ris.fallite === 0 && (!java || java.fallite === 0);
 const testoBadge = ris.superate + "/" + ris.totale;
 fs.writeFileSync(path.join(outDir, "badge.svg"),
   `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="20" role="img" aria-label="prove: ${testoBadge}"><rect width="58" height="20" rx="3" fill="#555"/><rect x="58" width="70" height="20" rx="3" fill="${okTutto ? "#0aac23" : "#dc3c3d"}"/><rect x="55" width="6" height="20" fill="${okTutto ? "#0aac23" : "#dc3c3d"}"/><g fill="#fff" font-family="Verdana,sans-serif" font-size="11"><text x="8" y="14">prove</text><text x="66" y="14">${okTutto ? "✓" : "✗"} ${testoBadge}</text></g></svg>`);
@@ -52,10 +75,11 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     `## ${okTutto ? "✅" : "❌"} Prove: ${ris.superate} superate su ${ris.totale}\n\n` +
     (imp.tutte ? "Giro **completo**: tutte le batterie.\n\n" : "Giro **parziale**: " + (imp.batterie.map(b => conf.batterie[b] ? conf.batterie[b].nome : b).join(", ") || "solo prove fumo") + "\n\n" + (imp.motivi || []).map(m => "- " + m).join("\n") + "\n\n") +
     (righe.length ? "| Prova | Cosa controlla | Perché è fallita |\n|---|---|---|\n" + righe.join("\n") + "\n" : "Tutte le prove sono superate.\n") +
+    (java ? `\n### ☕ Versione Java: ${java.superate} superate su ${java.totale}\n` + (java.errore ? java.errore + "\n" : java.scenari.filter(x => x.esito !== "superata").map(x => `- ❌ ${x.id} ${x.descrizione}: ${x.dettaglio.replace(/\|/g, "/")}`).join("\n") + "\n") : "") +
     "\nDashboard: https://elisaa88.github.io/biblioteca-scuola/prove/\n");
 }
 
-const dati = JSON.stringify({ ris, storia, requisiti: requisiti.size, reqKo: reqKo.size, durata, imp, perBatteria })
+const dati = JSON.stringify({ ris, storia, requisiti: requisiti.size, reqKo: reqKo.size, durata, imp, perBatteria, java })
   .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
 const html = `<!DOCTYPE html>
@@ -154,6 +178,12 @@ details summary{cursor:pointer;font-weight:800;color:var(--violet)}
   <p class="muted small" id="conteggio" style="margin:0"></p>
   <div class="scroll"><table><thead><tr><th>Esito</th><th>Prova</th><th>Cosa controlla</th><th class="req">Requisiti</th><th class="ms">Durata</th></tr></thead><tbody id="righe"></tbody></table></div>
 </section>
+<section class="card" id="java" hidden><h2>☕ Versione Java (IntelliJ)</h2>
+  <p class="muted small" style="margin:6px 0 10px">Gli stessi scenari Gherkin della batteria ↩️ Riconsegna, con le step definition in Java
+  (Maven + Cucumber-JVM + JUnit 5 + Playwright per Java). Sono contati a parte: non entrano nei numeri qui sopra.</p>
+  <p id="javaRiass" style="margin:0 0 8px;font-weight:800"></p>
+  <ul class="blist" id="javaLista"></ul>
+</section>
 <p class="muted small">Le prove girano da sole su GitHub a ogni modifica dell'app, con un database finto: non toccano i dati veri.</p>
 </main>
 <script>
@@ -162,8 +192,8 @@ var R = D.ris, S = D.storia;
 function el(t, a, c) { var e = document.createElement(t); for (var k in a || {}) e.setAttribute(k, a[k]); [].concat(c == null ? [] : c).forEach(function (x) { e.append(x && x.nodeType ? x : String(x)); }); return e; }
 function quando(d) { try { return new Date(d).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return d; } }
 function sec(ms) { return ms >= 60000 ? Math.round(ms / 60000) + " min" : (ms / 1000).toFixed(1).replace(".", ",") + " s"; }
-var tutte = R.fallite === 0;
-document.getElementById("stato").append(el("span", { class: "esito " + (tutte ? "ok" : "ko") }, tutte ? "✅ Tutte superate" : "❌ " + R.fallite + (R.fallite === 1 ? " prova fallita" : " prove fallite")));
+var jKo = D.java ? D.java.fallite : 0, tutte = R.fallite === 0 && jKo === 0;
+document.getElementById("stato").append(el("span", { class: "esito " + (tutte ? "ok" : "ko") }, tutte ? "✅ Tutte superate" : R.fallite ? "❌ " + R.fallite + (R.fallite === 1 ? " prova fallita" : " prove fallite") : "❌ Java: " + jKo + (jKo === 1 ? " scenario fallito" : " scenari falliti")));
 var ult = S[S.length - 1] || {};
 var q = document.getElementById("quando");
 q.append("Ultima esecuzione: " + quando(R.data) + (ult.commit ? " · versione " + ult.commit + " " : " "));
@@ -192,6 +222,19 @@ function gherkin(p, aperto) {
   if (aperto) d.open = true;
   return d;
 }
+// versione Java
+(function () {
+  var J = D.java; if (!J) return;
+  document.getElementById("java").hidden = false;
+  document.getElementById("javaRiass").textContent = J.errore ? "❌ " + J.errore : (J.fallite ? "❌ " : "✅ ") + J.superate + " superate su " + J.totale;
+  var ul = document.getElementById("javaLista");
+  J.scenari.slice().sort(function (a, c) { return (a.esito === "superata") - (c.esito === "superata"); }).forEach(function (p) {
+    var ok = p.esito === "superata", d = el("div", null, p.descrizione);
+    if (!ok && p.dettaglio) d.append(el("span", { class: "det" }, "→ " + p.dettaglio));
+    var g = gherkin(p, !ok); if (g) d.append(g);
+    ul.append(el("li", null, [el("span", null, ok ? "✅" : "❌"), el("span", { class: "bid" }, p.id || "–"), d]));
+  });
+})();
 // batterie
 (function () {
   var I = D.imp || {}, PB = D.perBatteria || {};

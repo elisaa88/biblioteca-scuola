@@ -1,13 +1,15 @@
 name: Prove e pubblicazione del sito
 # A ogni modifica dell'app o delle prove:
-#   1) "prove": fa girare le prove di Elisa e crea la dashboard (sito/prove/).
+#   1) "prove": fa girare le prove di Elisa (JavaScript: Playwright + Cucumber).
 #      A ogni modifica girano solo le batterie toccate (tester/impatto.js + tester/batterie.json) e le prove "fumo";
 #      ogni notte e quando lo lanci a mano (Actions → Run workflow) girano tutte.
-#   2) "pubblica": mette online il sito insieme alla dashboard, anche se qualche prova fallisce
+#   2) "prove-java": in parallelo, la versione Java (tester-java: Maven + Cucumber-JVM + JUnit 5 + Playwright per Java).
+#   3) "dashboard": mette insieme i due risultati e crea la dashboard (sito/prove/); Java è una sezione a parte.
+#   4) "pubblica": mette online il sito insieme alla dashboard, anche se qualche prova fallisce
 on:
   push:
     branches: [main]
-    paths: ["sito/**", "tester/**", ".github/workflows/sito.yml", "cucumber.js", "package.json", "package-lock.json"]
+    paths: ["sito/**", "tester/**", "tester-java/**", ".github/workflows/sito.yml", "cucumber.js", "package.json", "package-lock.json"]
   workflow_dispatch:
   schedule:
     - cron: "17 1 * * *"   # ogni notte (verso le 2-3 in Italia): giro completo
@@ -20,8 +22,6 @@ jobs:
   prove:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    outputs:
-      fallite: ${{ steps.esito.outputs.fallite }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -46,20 +46,61 @@ jobs:
         run: |
           node tester/run-tests.js | tee tester/risultato.txt
           node tester/esegui-bdd.js | tee -a tester/risultato.txt
-      - name: Crea la dashboard
-        id: esito
+      - name: Metti da parte i risultati per la dashboard
         if: always()
         run: |
           if [ ! -f tester/risultati.json ]; then echo '{"data":"","totale":0,"superate":0,"fallite":1,"prove":[{"id":"AVVIO","descrizione":"Le prove non sono partite","requisiti":[],"esito":"fallita","dettaglio":"Guarda il registro su GitHub","ms":0}]}' > tester/risultati.json; fi
-          curl -fsSL https://elisaa88.github.io/biblioteca-scuola/prove/storia.json -o /tmp/storia.json || echo "[]" > /tmp/storia.json
-          node tester/dashboard.js tester/risultati.json /tmp/storia.json prove-out "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" impatto.json
-          cp tester/risultato.txt prove-out/ 2>/dev/null || true
-          echo "fallite=$(node -e 'console.log(require("./tester/risultati.json").fallite)')" >> "$GITHUB_OUTPUT"
+          mkdir -p grezzi && cp tester/risultati.json impatto.json grezzi/ 2>/dev/null; cp tester/risultato.txt grezzi/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
+        with: { name: risultati-js, path: grezzi, retention-days: 7 }
+  prove-java:
+    # la stessa batteria Riconsegna scritta in Java: gira sempre tutta (18 scenari, pochi minuti)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: tester-java } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - name: Scarica Chromium per Playwright Java
+        run: mvn -B -q exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps chromium"
+      - name: Fai girare le prove Java (mvn test)
+        continue-on-error: true
+        run: mvn -B test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: risultati-java, path: tester-java/target/cucumber.json, retention-days: 7, if-no-files-found: ignore }
+  dashboard:
+    needs: [prove, prove-java]
+    if: always()
+    runs-on: ubuntu-latest
+    outputs:
+      fallite: ${{ steps.esito.outputs.fallite }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: risultati-js, path: grezzi }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: risultati-java, path: grezzi-java }
+      - name: Crea la dashboard
+        id: esito
+        run: |
+          if [ ! -f grezzi/risultati.json ]; then echo '{"data":"","totale":0,"superate":0,"fallite":1,"prove":[{"id":"AVVIO","descrizione":"Le prove non sono partite","requisiti":[],"esito":"fallita","dettaglio":"Guarda il registro su GitHub","ms":0}]}' > grezzi/risultati.json; fi
+          [ -f grezzi/impatto.json ] || echo '{"tutte":true,"batterie":[],"motivi":[]}' > grezzi/impatto.json
+          curl -fsSL https://elisaa88.github.io/biblioteca-scuola/prove/storia.json -o /tmp/storia.json || echo "[]" > /tmp/storia.json
+          # se il report Java manca, la dashboard lo segnala come fallito
+          node tester/dashboard.js grezzi/risultati.json /tmp/storia.json prove-out "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" grezzi/impatto.json grezzi-java/cucumber.json
+          cp grezzi/risultato.txt prove-out/ 2>/dev/null || true
+          echo "fallite=$(node -e 'const r=require("./grezzi/risultati.json");let j=0;try{const f=require("./grezzi-java/cucumber.json");f.forEach(x=>(x.elements||[]).filter(e=>e.type==="scenario").forEach(e=>{if((e.steps||[]).some(s=>s.result&&s.result.status!=="passed"))j++}))}catch(e){j=1}console.log(r.fallite+j)')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
         with: { name: dashboard-prove, path: prove-out, retention-days: 7 }
   pubblica:
-    needs: prove
+    needs: dashboard
     if: always()
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
@@ -77,10 +118,10 @@ jobs:
         uses: actions/deploy-pages@v4
   semaforo:
     # rosso su GitHub se qualche prova è fallita (il sito è comunque pubblicato)
-    needs: [prove, pubblica]
+    needs: [dashboard, pubblica]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "Prove fallite: ${{ needs.prove.outputs.fallite }}"
-          test "${{ needs.prove.outputs.fallite }}" = "0"
+          echo "Prove fallite (JavaScript + Java): ${{ needs.dashboard.outputs.fallite }}"
+          test "${{ needs.dashboard.outputs.fallite }}" = "0"
