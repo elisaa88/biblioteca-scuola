@@ -1,3 +1,4 @@
 node_modules/
 prove-out/
 tester/cucumber.json
+tester-java/target/
