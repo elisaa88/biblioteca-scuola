@@ -38,6 +38,9 @@ function leggiReport() {
       dettaglio: ko ? ((ko.keyword || "").trim() + " " + (ko.name || "") + " → " + errore).trim().slice(0, 700) : "",
       ms: Math.round(passi.reduce((a, s) => a + ((s.result && s.result.duration) || 0), 0) / 1e6),
       tipo: "bdd", feature: path.basename(feature.uri || ""),
+      // per il triage (tester/triage.js): passo che fallisce, messaggio completo, tag
+      ...(ko ? { errore: String(ko.result.error_message || ko.result.status).slice(0, 2000), stato: ko.result.status,
+        passo: { parola: (ko.keyword || "").trim(), testo: ko.name || "", dove: (ko.match && ko.match.location) || "" }, tag } : {}),
       gherkin: passi.filter(s => !s.hidden && /^(Given|When|Then|And|But)$/.test((s.keyword || "").trim())).map(s => s.keyword.trim() + " " + s.name)
     });
   }
@@ -65,8 +68,13 @@ function unisci(nuove) {
   const { loadConfiguration, runCucumber } = require("@cucumber/cucumber/api");
   process.chdir(RADICE);
   const { runConfiguration } = await loadConfiguration({ provided: tags ? { tags } : {} });
-  await runCucumber(runConfiguration);
+  const { success } = await runCucumber(runConfiguration);
   const nuove = leggiReport();
+  // Cucumber fallito ma nessuno scenario fallito (es. il browser non parte in BeforeAll): deve diventare rosso, non verde
+  if (!success && !nuove.some(p => p.esito !== "superata")) {
+    const msg = process.__erroreAvvioBdd || "Cucumber non è andato a buon fine (errore fuori dagli scenari): guarda il registro";
+    nuove.push({ id: "BDD", descrizione: "Le prove Cucumber non sono partite", requisiti: [], esito: "fallita", dettaglio: msg.split("\n")[0].slice(0, 700), errore: msg.slice(0, 2000), ms: 0, tipo: "bdd" });
+  }
   const ok = nuove.filter(p => p.esito === "superata").length;
   nuove.filter(p => p.esito !== "superata").forEach(p => console.log("FAIL " + p.id + " " + p.descrizione + "\n       → " + p.dettaglio));
   console.log("\nProve BDD: " + nuove.length + " · superate: " + ok + " · fallite: " + (nuove.length - ok));

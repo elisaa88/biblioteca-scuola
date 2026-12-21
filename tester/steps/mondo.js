@@ -32,7 +32,8 @@ class Mondo {
 }
 setWorldConstructor(Mondo);
 
-BeforeAll(async () => { await T.avvia(); });
+// se il browser o il sito di prova non partono, esegui-bdd.js lo scrive nei risultati (altrimenti sembrerebbe "0 scenari, tutto ok")
+BeforeAll(async () => { try { await T.avvia(); } catch (e) { process.__erroreAvvioBdd = String(e && e.message || e); throw e; } });
 AfterAll(async () => { await T.ferma(); });
 
 Before(function ({ pickle }) {

@@ -52,6 +52,7 @@ tester/
   impatto.js              analisi d'impatto: sceglie le batterie da far girare
   esegui-bdd.js           lancia Cucumber e unisce i risultati per la dashboard
   dashboard.js            costruisce la dashboard
+  triage.js               🔎 triage dei fallimenti: bug, prova da aggiornare, instabile o ambiente (lezione 8)
 cucumber.js               configurazione di Cucumber
 package.json              dipendenze (Playwright, Cucumber) e comandi npm
 .github/workflows/sito.yml  la pipeline di CI su GitHub
@@ -177,14 +178,75 @@ Apri `.github/workflows/sito.yml`:
 2. **analisi d'impatto** (`impatto.js`): guarda le righe cambiate e sceglie le batterie, più le prove fumo;
 3. fa girare le prove classiche e quelle BDD;
 4. costruisce la **dashboard** e la pubblica, con lo storico degli ultimi 7 giorni;
-5. il **semaforo** diventa rosso se una prova fallisce;
-6. ogni notte gira tutto, il giro completo.
+5. il **triage** dice per ogni prova fallita se è un bug, una prova da aggiornare, instabile o ambiente (vedi la lezione 8);
+6. il **semaforo** diventa rosso se una prova fallisce;
+7. ogni notte gira tutto, il giro completo.
 
 **Esercizio 6:** su GitHub apri la scheda **Actions**, entra nell'ultima esecuzione e trova la riga "Batterie: …".
 
 ---
 
-## 8. Glossario per i colloqui
+## 8. Triage AI dei fallimenti
+
+Quando una prova fallisce, la prima domanda è sempre: **di chi è la colpa?** Il triage risponde da solo,
+dopo ogni giro, con una di quattro categorie:
+
+| Categoria | Cosa vuol dire | Cosa fai tu |
+|---|---|---|
+| 🐞 **Bug probabile dell'app** | l'app si comporta diversamente da quello che chiede il requisito | lo segnali a chi sviluppa (oppure, se il cambio era voluto, aggiorni la prova) |
+| 🔧 **Prova rotta / da aggiornare** | sbaglia la prova: un'attesa scritta male, un passo senza step definition, un testo vecchio | correggi la prova |
+| 🎲 **Prova instabile (flaky)** | la stessa prova, con lo stesso codice, una volta fallisce e una volta passa | cerchi le attese fragili e le sistemi |
+| 🌩️ **Ambiente / infrastruttura** | non c'entra l'app: il browser non parte, manca una libreria, la rete cade | rilanci il giro e, se si ripete, controlli l'installazione |
+
+**Come funziona** (`tester/triage.js`, gira in CI subito dopo le prove, anche quando falliscono):
+
+1. **Raccoglie gli indizi** di ogni prova fallita: scenario e tag (@B47, @AC-15.1), il passo che fallisce,
+   il messaggio d'errore, le righe dello stack, e quali file sono cambiati con la modifica (`sito/` = app, `tester/` = prove).
+2. **Ripete una volta** le prove fallite. Se alla ripetizione passano, sono **instabili**.
+   Attenzione: l'esito ufficiale resta il primo, cioè *fallita*. La ripetizione serve solo a capire.
+3. **Applica regole fisse**, sempre uguali e spiegabili. Le principali:
+   - errore di rete, porta, browser che non parte, libreria mancante → 🌩️ ambiente (R1);
+   - fallita, poi passata alla ripetizione → 🎲 instabile (R2);
+   - passo Gherkin senza step definition, o errore di programmazione nel codice delle prove → 🔧 prova rotta (R3, R4);
+   - la modifica alle prove ha scritto un testo atteso che nell'app non esiste → 🔧 prova rotta (R5);
+   - la modifica all'app ha cambiato proprio il testo che la prova controlla → 🐞 bug probabile (R6);
+   - attesa scaduta dopo una modifica alle sole prove → 🔧 prova rotta (R7);
+   - valore diverso, o elemento che non compare più, dopo una modifica alla sola app → 🐞 bug probabile (R8, R9);
+   - nessun indizio dai file cambiati → si decide dal tipo di errore, con confidenza **bassa** (R12, R13).
+4. **Chiede un parere all'AI**, se può: un modello gratuito di **GitHub Models** (di solito `openai/gpt-4.1-mini`;
+   si cambia con la variabile `TRIAGE_MODELLO` nelle impostazioni del repository, Settings → Secrets and variables → Actions → Variables).
+   Al modello va solo un riassunto breve delle prove fallite, al massimo 3 per giro: testo delle prove e degli errori,
+   senza email, indirizzi o codici. Il parere dell'AI conta solo quando la regola non è sicura (confidenza media o bassa).
+
+**Perché l'AI sta *dopo* la prova e non *dentro*.** Una prova deve dare sempre lo stesso risultato con lo stesso codice
+(si dice *deterministica*): è questo che la rende affidabile. Un modello AI può rispondere in modo diverso ogni volta,
+quindi non decide mai se una prova passa o fallisce. Legge i risultati già scritti e dà un consiglio.
+Non può far diventare verde una prova rossa, non tocca il codice: **propone, decidi tu**.
+
+**Come leggerlo nella dashboard.** In alto c'è la sezione **🔎 Triage dei fallimenti**. Per ogni prova fallita trovi:
+la categoria con l'icona, il **perché** (gli indizi usati), **cosa fare**, e chi l'ha deciso:
+📏 *regola R…* oppure 🤖 *AI (nome del modello)*, con la confidenza (alta, media, bassa).
+In "Dettagli" ci sono l'errore completo e l'altro parere, se c'è. Nella tabella delle prove, accanto a ogni prova fallita,
+un'etichetta 🔎 porta al suo triage. Se tutto è verde la sezione dice "Nessun fallimento da analizzare".
+Lo stesso riassunto c'è su GitHub, nella pagina dell'esecuzione (Job Summary).
+
+**I limiti, da sapere.**
+- È un **consiglio**, non una sentenza: regole e AI possono sbagliare. Prima di aprire un bug guarda sempre l'errore.
+- L'AI gratuita ha **limiti di uso** (poche richieste al minuto e al giorno). Se non risponde entro 30 secondi,
+  se ha finito le richieste o manca il permesso, il triage usa solo le regole e lo scrive.
+- Una prova instabile si riconosce solo se, alla ripetizione, passa. Se fallisce di nuovo per caso, sembrerà un bug o una prova rotta.
+- La versione Java (`tester-java`) per ora non ha il triage: ha la sua sezione a parte nella dashboard.
+
+**In locale:** dopo le prove lancia `node tester/triage.js` (con `--senza-ripetere` per fare prima).
+Il risultato va in `tester/triage.json`. In locale l'AI è spenta: si accende solo con `TRIAGE_AI=1` e un `GITHUB_TOKEN`.
+
+**Esercizio 7:** in `tester/features/riconsegna.feature` cambia il testo atteso di B47 (per esempio "prossimo" → "successivo"),
+lancia `node tester/esegui-bdd.js` e poi `node tester/triage.js`. Che categoria esce? Quale regola? Poi rimetti a posto con
+`git checkout tester/features/riconsegna.feature`.
+
+---
+
+## 9. Glossario per i colloqui
 
 - **BDD**: si scrivono i comportamenti in linguaggio naturale, condiviso tra business, sviluppo e test.
 - **Gherkin**: la lingua degli scenari (Feature, Scenario, Given/When/Then, Background, Scenario Outline, Examples, Data Table, Tag).
@@ -198,4 +260,5 @@ Apri `.github/workflows/sito.yml`:
 - **Test impact analysis**: far girare solo le prove toccate da una modifica.
 - **Traceability matrix**: la tabella requisito → prova (`docs/tracciabilita.md`).
 - **Flaky test**: una prova che a volte passa e a volte no. Si evita con le attese giuste, non con le pause.
+- **Failure triage**: smistare le prove fallite per causa (bug, prova da aggiornare, instabile, ambiente). **Rerun**: ripetere una prova fallita per riconoscere le instabili.
 - **CI/CD**: integrazione continua, cioè le prove a ogni modifica, e rilascio continuo, cioè la pubblicazione automatica.

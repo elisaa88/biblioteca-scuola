@@ -1,10 +1,11 @@
 // Crea la dashboard delle prove automatiche (cartella di uscita: sito/prove).
-// Uso: node tester/dashboard.js <risultati.json> <storia-precedente.json|-> <cartella-uscita> [commit] [link-esecuzione] [impatto.json]
+// Uso: node tester/dashboard.js <risultati.json> <storia-precedente.json|-> <cartella-uscita> [commit] [link-esecuzione] [impatto.json] [java cucumber.json] [triage.json]
+// (senza triage.json cerca triage.json accanto a risultati.json)
 // Nessuna dipendenza: legge i risultati di run-tests.js e aggiunge questa esecuzione allo storico (ultimi 7 giorni).
 const fs = require("fs");
 const path = require("path");
 
-const [risFile, storiaFile, outDir, commit = "", runUrl = "", impFile = "", javaFile = ""] = process.argv.slice(2);
+const [risFile, storiaFile, outDir, commit = "", runUrl = "", impFile = "", javaFile = "", triageArg = ""] = process.argv.slice(2);
 let conf = { batterie: {}, prove: {}, fumo: [] };
 try { conf = JSON.parse(fs.readFileSync(path.join(__dirname, "batterie.json"), "utf8")); } catch (e) {}
 let imp = { tutte: true, batterie: Object.keys(conf.batterie), motivi: [] };
@@ -13,6 +14,9 @@ const ris = JSON.parse(fs.readFileSync(risFile, "utf8"));
 let storia = [];
 try { if (storiaFile && storiaFile !== "-") storia = JSON.parse(fs.readFileSync(storiaFile, "utf8")); } catch (e) { storia = []; }
 if (!Array.isArray(storia)) storia = [];
+// triage dei fallimenti (tester/triage.js): solo consigli, non cambia nessun esito
+let triage = null;
+try { const tf = triageArg || path.join(path.dirname(risFile), "triage.json"); if (fs.existsSync(tf)) triage = JSON.parse(fs.readFileSync(tf, "utf8")); } catch (e) { triage = null; }
 
 // risultati della versione Java (Cucumber-JVM, report json): una sezione a parte, NON sommata alle prove JavaScript
 let java = null;
@@ -61,6 +65,7 @@ storia = storia.filter(s => s && s.data !== voce.data && adesso - Date.parse(s.d
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, "storia.json"), JSON.stringify(storia, null, 1));
 fs.writeFileSync(path.join(outDir, "risultati.json"), JSON.stringify(ris, null, 1));
+if (triage) fs.writeFileSync(path.join(outDir, "triage.json"), JSON.stringify(triage, null, 1));
 
 // distintivo (badge) come quelli di GitHub
 const okTutto = ris.fallite === 0 && (!java || java.fallite === 0);
@@ -79,7 +84,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "\nDashboard: https://elisaa88.github.io/biblioteca-scuola/prove/\n");
 }
 
-const dati = JSON.stringify({ ris, storia, requisiti: requisiti.size, reqKo: reqKo.size, durata, imp, perBatteria, java })
+const dati = JSON.stringify({ ris, storia, requisiti: requisiti.size, reqKo: reqKo.size, durata, imp, perBatteria, java, triage })
   .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
 const html = `<!DOCTYPE html>
@@ -148,6 +153,13 @@ td.ms{white-space:nowrap;color:var(--muted);text-align:right}
 .gk .kw.and{padding-left:1.2em}
 select{border:2px solid var(--line);border-radius:14px;padding:9px 12px;font:inherit;background:#fff;min-height:40px}
 details summary{cursor:pointer;font-weight:800;color:var(--violet)}
+.tri{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tri>li{border:2px solid var(--line);border-left-width:6px;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.tri>li.bug{border-left-color:#dc3c3d}.tri>li.prova-rotta{border-left-color:#e0a100}.tri>li.instabile{border-left-color:#6C47FF}.tri>li.ambiente{border-left-color:#5d5a78}
+.tri .cat{font-family:Fredoka,Nunito,sans-serif;font-weight:700}
+.tri .chi{font-size:.75rem;font-weight:800;color:var(--muted);background:#F4F2FA;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tri .err{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.75rem;white-space:pre-wrap;background:#F7F6FC;border-radius:10px;padding:8px;margin:4px 0 0;overflow-wrap:anywhere}
+.tcat{display:inline-block;margin-top:4px;font-size:.78rem;font-weight:800}
 @media (max-width:640px){td.req,th.req,td.ms,th.ms{display:none}}
 </style></head>
 <body><main>
@@ -157,6 +169,13 @@ details summary{cursor:pointer;font-weight:800;color:var(--violet)}
 </header>
 <p class="muted small" id="quando" style="margin:-8px 0 0"></p>
 <section class="tiles" id="tiles" aria-label="Numeri principali"></section>
+<section class="card" id="triage"><h2>🔎 Triage dei fallimenti</h2>
+  <p class="muted small" style="margin:6px 0 0">Per ogni prova fallita, un'ipotesi sul perché: 🐞 bug dell'app · 🔧 prova da aggiornare · 🎲 prova instabile · 🌩️ ambiente.
+  È un consiglio (regole fisse e, se disponibile, un modello AI gratuito): l'esito delle prove non cambia e decide sempre una persona.</p>
+  <p id="triRiass" style="margin:8px 0 0;font-weight:800"></p>
+  <ul class="tri" id="triLista"></ul>
+  <p class="muted small" id="triNota" style="margin:8px 0 0"></p>
+</section>
 <section class="card"><h2>Batterie</h2>
   <p class="muted small" id="giro" style="margin:6px 0 10px"></p>
   <div class="batt" id="batt"></div>
@@ -222,6 +241,33 @@ function gherkin(p, aperto) {
   if (aperto) d.open = true;
   return d;
 }
+// triage dei fallimenti
+var TRI = {};
+(function () {
+  var X = D.triage, riass = document.getElementById("triRiass"), ul = document.getElementById("triLista"), nota = document.getElementById("triNota");
+  if (!R.fallite) { riass.textContent = "✅ Nessun fallimento da analizzare."; return; }
+  if (!X || !X.voci) { riass.textContent = "Triage non eseguito in questo giro."; return; }
+  if (!X.voci.length) { riass.textContent = "Nessun fallimento da analizzare."; return; }
+  var nomi = { "bug": "🐞 Bug probabile", "prova-rotta": "🔧 Prova da aggiornare", "instabile": "🎲 Instabile", "ambiente": "🌩️ Ambiente" };
+  riass.textContent = Object.keys(X.conteggio).map(function (k) { return nomi[k] + ": " + X.conteggio[k]; }).join(" · ");
+  X.voci.forEach(function (v) {
+    var f = v.finale; TRI[v.id + "|" + v.descrizione] = f;
+    var li = el("li", { class: f.categoria }, [
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between" }, [el("span", { class: "cat" }, f.icona + " " + f.nome), el("span", { class: "chi", title: "chi ha deciso la categoria" }, (f.decisoDa.indexOf("AI") === 0 ? "🤖 " : "📏 ") + f.decisoDa + " · confidenza " + f.confidenza)]),
+      el("div", null, [el("b", null, v.id + " "), v.descrizione]),
+      el("div", { class: "small" }, [el("b", null, "Perché: "), f.perche]),
+      el("div", { class: "small" }, [el("b", null, "Cosa fare: "), f.azione]),
+      el("div", { class: "small muted" }, "Esito ufficiale: ❌ fallita · ripetuta una volta: " + (v.ripetizione === "passata" ? "✅ passata (quindi instabile)" : v.ripetizione === "fallita" ? "❌ fallita di nuovo" : v.ripetizione))
+    ]);
+    var det = el("details", null, [el("summary", { class: "small" }, "Dettagli: errore e altri pareri")]);
+    if (v.passo) det.append(el("div", { class: "small" }, "Passo: " + v.passo.parola + " " + v.passo.testo + (v.passo.dove ? " (" + v.passo.dove + ")" : "")));
+    det.append(el("pre", { class: "err" }, v.errore || "-"));
+    if (f.decisoDa.indexOf("AI") === 0) det.append(el("div", { class: "small" }, "📏 Parere delle regole (" + v.regola.regola + "): " + nomi[v.regola.categoria] + " – " + v.regola.perche.join(" ")));
+    else if (v.ai) det.append(el("div", { class: "small" }, "🤖 Parere dell'AI: " + nomi[v.ai.categoria] + " – " + v.ai.perche + (v.ai.scartata ? " (" + v.ai.scartata + ")" : "")));
+    li.append(det); ul.append(li);
+  });
+  nota.textContent = "Ripetizione: " + X.ripetizione + ". AI: " + (X.ai.usata ? X.ai.modello + ", " + X.ai.nota : X.ai.nota) + ".";
+})();
 // versione Java
 (function () {
   var J = D.java; if (!J) return;
@@ -321,6 +367,7 @@ function disegna() {
     var ok = p.esito === "superata";
     var desc = el("td", null, p.descrizione);
     if (!ok && p.dettaglio) desc.append(el("span", { class: "det" }, "→ " + p.dettaglio));
+    var tr = !ok && TRI[p.id + "|" + p.descrizione]; if (tr) desc.append(el("a", { class: "tcat", href: "#triage" }, "🔎 " + tr.icona + " " + tr.nome));
     var g = gherkin(p, false); if (g) desc.append(g);
     var tagId = [p.id]; if (p.fumo) tagId.push(el("br"), el("span", { class: "small muted", title: "prova fumo: gira sempre" }, "💨 fumo")); if (p.tipo === "bdd") tagId.push(el("br"), el("span", { class: "small muted", title: "prova BDD scritta in Gherkin (Cucumber)" }, "🥒 BDD"));
     righe.append(el("tr", null, [el("td", null, el("span", { class: "esito " + (ok ? "ok" : "ko") }, ok ? "✅ OK" : "❌ No")), el("td", { class: "id" }, tagId), desc, el("td", { class: "req" }, (p.requisiti || []).join(", ")), el("td", { class: "ms" }, sec(p.ms || 0))]));

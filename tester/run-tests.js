@@ -1129,23 +1129,37 @@ if (require.main === module) (async () => {
     if (SOLO && !SOLO.includes(p.id) && p.id !== "B71") continue;
     if (SCELTE && !SCELTE.includes(p.id) && p.id !== "B71") continue;
     provaCorrente = p.id;
-    const t0 = Date.now(); let esito = "superata", dettaglio = "";
+    const t0 = Date.now(); let esito = "superata", dettaglio = "", errore = "", stack = "";
     const prima = new Set(browser.contexts());
     try {
-      await Promise.race([p.fn(), new Promise((_, ko) => setTimeout(() => ko(new Error("tempo scaduto")), process.env.VEDI ? 120000 : 30000))]);
+      let timer;   // il timer si spegne a fine prova, altrimenti il processo resta acceso 30 s in più
+      await Promise.race([p.fn(), new Promise((_, ko) => { timer = setTimeout(() => ko(new Error("tempo scaduto")), process.env.VEDI ? 120000 : 30000); })]).finally(() => clearTimeout(timer));
     } catch (e) {
       esito = "fallita"; dettaglio = String(e.message || e).split("\n")[0].slice(0, 700);
+      // per il triage (tester/triage.js): messaggio completo e righe dello stack che stanno nel progetto
+      errore = String(e.message || e).slice(0, 2000); stack = stackRidotto(e);
       if (process.env.DEBUG) for (const c of browser.contexts()) if (!prima.has(c)) for (const pg of c.pages()) {
         const txt = await pg.evaluate(() => document.body.innerText + "\nTOAST: " + JSON.stringify(window.__toastVisti)).catch(x => String(x));
         console.log("       [pagina] " + txt.replace(/\n+/g, " | ").slice(0, 1500));
       }
     }
     for (const c of browser.contexts()) if (!prima.has(c)) await c.close().catch(() => {});
-    risultati.push({ id: p.id, descrizione: p.descr, requisiti: p.ac, esito, dettaglio, ms: Date.now() - t0 });
+    risultati.push(Object.assign({ id: p.id, descrizione: p.descr, requisiti: p.ac, esito, dettaglio, ms: Date.now() - t0 }, esito === "fallita" ? { errore, stack } : {}));
     console.log((esito === "superata" ? "OK   " : "FAIL ") + p.id + " " + p.descr + (dettaglio ? "\n       → " + dettaglio : ""));
   }
   await browser.close(); srv.close();
   const ok = risultati.filter(r => r.esito === "superata").length;
   console.log("\nProve: " + risultati.length + " · superate: " + ok + " · fallite: " + (risultati.length - ok));
   if (!SOLO) fs.writeFileSync(path.join(__dirname, "risultati.json"), JSON.stringify({ data: new Date().toISOString(), totale: risultati.length, superate: ok, fallite: risultati.length - ok, prove: risultati }, null, 2));
-})();
+})().catch(e => {
+  // se le prove non partono (browser mancante, porta occupata…) la dashboard deve diventare rossa, non restare quella vecchia
+  console.error(e); process.exitCode = 1;
+  if (server) server.close();
+  if (!SOLO) fs.writeFileSync(path.join(__dirname, "risultati.json"), JSON.stringify({ data: new Date().toISOString(), totale: 1, superate: 0, fallite: 1,
+    prove: [{ id: "AVVIO", descrizione: "Le prove classiche non sono partite", requisiti: [], esito: "fallita", dettaglio: String(e && e.message || e).split("\n")[0].slice(0, 700), ms: 0, errore: String(e && e.message || e).slice(0, 2000), stack: stackRidotto(e) }] }, null, 2));
+});
+// solo le righe dello stack che stanno nei file del progetto (tester/, sito/), al massimo 6
+function stackRidotto(e) {
+  return String(e && e.stack || "").split("\n").filter(r => /^\s+at /.test(r) && /(tester|sito)[\\/]/.test(r) && !/node_modules/.test(r))
+    .slice(0, 6).map(r => r.trim().replace(ROOT + path.sep, "")).join("\n");
+}

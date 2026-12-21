@@ -3,6 +3,8 @@ name: Prove e pubblicazione del sito
 #   1) "prove": fa girare le prove di Elisa (JavaScript: Playwright + Cucumber).
 #      A ogni modifica girano solo le batterie toccate (tester/impatto.js + tester/batterie.json) e le prove "fumo";
 #      ogni notte e quando lo lanci a mano (Actions → Run workflow) girano tutte.
+#      Subito dopo, il "triage" (tester/triage.js) dice per ogni prova fallita se è un bug, una prova da aggiornare,
+#      una prova instabile o un problema di ambiente. È solo un consiglio: non cambia nessun esito.
 #   2) "prove-java": in parallelo, la versione Java (tester-java: Maven + Cucumber-JVM + JUnit 5 + Playwright per Java).
 #   3) "dashboard": mette insieme i due risultati e crea la dashboard (sito/prove/); Java è una sezione a parte.
 #   4) "pubblica": mette online il sito insieme alla dashboard, anche se qualche prova fallisce
@@ -15,6 +17,7 @@ on:
     - cron: "17 1 * * *"   # ogni notte (verso le 2-3 in Italia): giro completo
 permissions:
   contents: read
+  models: read      # triage: parere di GitHub Models (gratuito, con il GITHUB_TOKEN; senza, restano le regole)
   pages: write
   id-token: write
 concurrency: { group: pages, cancel-in-progress: true }
@@ -46,11 +49,26 @@ jobs:
         run: |
           node tester/run-tests.js | tee tester/risultato.txt
           node tester/esegui-bdd.js | tee -a tester/risultato.txt
+      - name: Triage dei fallimenti (regole + AI gratuita; solo consigli, l'esito non cambia)
+        # gira anche se le prove falliscono; ripete UNA volta le prove fallite solo per riconoscere le instabili
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRIAGE_AI: "1"
+          TRIAGE_MODELLO: ${{ vars.TRIAGE_MODELLO || 'openai/gpt-4.1-mini' }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            node tester/triage.js --prima "${{ github.event.before }}" --dopo "${{ github.sha }}"
+          else
+            node tester/triage.js
+          fi
       - name: Metti da parte i risultati per la dashboard
         if: always()
         run: |
           if [ ! -f tester/risultati.json ]; then echo '{"data":"","totale":0,"superate":0,"fallite":1,"prove":[{"id":"AVVIO","descrizione":"Le prove non sono partite","requisiti":[],"esito":"fallita","dettaglio":"Guarda il registro su GitHub","ms":0}]}' > tester/risultati.json; fi
-          mkdir -p grezzi && cp tester/risultati.json impatto.json grezzi/ 2>/dev/null; cp tester/risultato.txt grezzi/ 2>/dev/null || true
+          mkdir -p grezzi && cp tester/risultati.json impatto.json grezzi/ 2>/dev/null; cp tester/risultato.txt tester/triage.json grezzi/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: risultati-js, path: grezzi, retention-days: 7 }
@@ -94,7 +112,7 @@ jobs:
           [ -f grezzi/impatto.json ] || echo '{"tutte":true,"batterie":[],"motivi":[]}' > grezzi/impatto.json
           curl -fsSL https://elisaa88.github.io/biblioteca-scuola/prove/storia.json -o /tmp/storia.json || echo "[]" > /tmp/storia.json
           # se il report Java manca, la dashboard lo segnala come fallito
-          node tester/dashboard.js grezzi/risultati.json /tmp/storia.json prove-out "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" grezzi/impatto.json grezzi-java/cucumber.json
+          node tester/dashboard.js grezzi/risultati.json /tmp/storia.json prove-out "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" grezzi/impatto.json grezzi-java/cucumber.json grezzi/triage.json
           cp grezzi/risultato.txt prove-out/ 2>/dev/null || true
           echo "fallite=$(node -e 'const r=require("./grezzi/risultati.json");let j=0;try{const f=require("./grezzi-java/cucumber.json");f.forEach(x=>(x.elements||[]).filter(e=>e.type==="scenario").forEach(e=>{if((e.steps||[]).some(s=>s.result&&s.result.status!=="passed"))j++}))}catch(e){j=1}console.log(r.fallite+j)')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
