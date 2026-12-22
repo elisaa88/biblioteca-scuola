@@ -1,6 +1,7 @@
 # Registro delle decisioni – Biblioteca di scuola
 
-Autore: Donato (architetto) · 18 dicembre 2026 · aggiornato il 19 dicembre 2026
+Autore: Donato (architetto) · 18 dicembre 2026 · aggiornato il 22 dicembre 2026
+Quadro generale di oggi: [`architettura.md`](architettura.md).
 Ogni decisione: cosa abbiamo scelto, perché, cosa abbiamo scartato, cosa tenere d'occhio.
 
 ---
@@ -35,12 +36,14 @@ Ogni decisione: cosa abbiamo scelto, perché, cosa abbiamo scartato, cosa tenere
 
 ## D4 · Codice della scuola per entrare
 - **Decisione:** chi si registra scrive il codice della scuola; se è giusto diventa subito "insegnante" attiva.
-  Il primo utente registrato è amministratore. L'amministratore può cambiare ruoli e disattivare.
+  ~~Il primo utente registrato è amministratore.~~ **Superato il 18/12/2026:** diventa amministratore solo chi si
+  registra con un'email dell'elenco "amministratori designati" (`impostazioni.email_amministratori`, si scrive in
+  Altro → Impostazioni), anche senza codice. L'amministratore può cambiare ruoli e disattivare.
 - **Perché:** le insegnanti entrano da sole senza aspettare l'amministratore; nessuna lista di email da gestire.
 - **Alternative:** approvazione manuale di ogni utente (più sicuro, più lavoro); solo account della scuola
   (Google Workspace del dominio) – ottimo se la scuola lo ha, da valutare quando si accende Google.
-- **Da tenere d'occhio:** il codice attuale è corto e i tentativi non sono limitati (revisione, punto 10);
-  cambiarlo se circola fuori dalla scuola.
+- **Da tenere d'occhio:** il codice attuale è corto e i tentativi non sono limitati (revisione, punto 10 e N7);
+  cambiarlo con uno di almeno 8 caratteri (dal 19/12 l'app non ne salva di più corti) e se circola fuori dalla scuola.
 
 ## D5 · Chiave di Google Libri nel sito
 - **Decisione:** chiave API di Google Books scritta in `app.js`, limitata al sito `https://elisaa88.github.io/*`
@@ -130,3 +133,62 @@ Ogni decisione: cosa abbiamo scelto, perché, cosa abbiamo scartato, cosa tenere
 - **Da tenere d'occhio:** un tocco sbagliato lega per sempre il codice al libro sbagliato → servono conferma,
   elenco filtrato e "Togli il codice a barre" nella scheda (revisione 19/12, N1). Se gli errori capitano,
   ripiegare sull'alternativa "solo la bibliotecaria collega".
+
+---
+
+Decisioni sulle prove automatiche e sulla CI/CD (19–21/12/2026)
+
+## D14 · Prove sul sito vero con un Supabase finto
+- **Decisione:** le prove aprono `sito/` con un piccolo server locale e sostituiscono `vendor.js` con
+  `tester/fake-vendor.js` (database Supabase in memoria che imita regole e funzioni, scanner e QR finti);
+  Google Libri e Open Library sono finti. Orologio fermo alle 10 di oggi.
+- **Perché:** nessun rischio per i dati veri dei bambini e della scuola; nessuna chiave segreta in CI; prove veloci e
+  ripetibili; si possono provare casi difficili (rete lenta, errori del database, due persone insieme).
+- **Alternative:** un progetto Supabase di prova (più realistico, ma un secondo progetto da tenere allineato e
+  chiavi da proteggere); prove sul database vero (vietato: dati dei minori).
+- **Da tenere d'occhio:** il database finto va aggiornato a mano quando cambiano `schema.sql` o le funzioni: le regole
+  vere del database **non** sono provate dalla CI (solo B102 legge il file SQL).
+
+## D15 · Un solo workflow: prove, dashboard e pubblicazione insieme
+- **Decisione:** `.github/workflows/sito.yml` con i job `prove`, `prove-java`, `dashboard`, `pubblica`, `semaforo`.
+  Il sito si pubblica **anche se una prova fallisce**; il semaforo rosso avvisa. Dashboard pubblicata in `/prove/`
+  sullo stesso GitHub Pages.
+- **Perché:** l'utente vede sempre i risultati in una pagina semplice, senza entrare in GitHub; una correzione urgente
+  dell'app non resta bloccata da una prova da aggiornare.
+- **Alternative:** bloccare la pubblicazione se le prove falliscono (più sicuro, ma blocca il lavoro di una principiante);
+  dashboard su un servizio esterno (un account in più).
+- **Da tenere d'occhio:** prima di dire alle insegnanti "ricaricate", guardare che la dashboard sia verde.
+
+## D16 · Analisi d'impatto, prove fumo e giro notturno
+- **Decisione:** a ogni push girano solo le batterie toccate (sezioni di `app.js` e tabella dei file in
+  `tester/batterie.json`) più 6 prove fumo; ogni notte e a mano gira tutto. La dashboard tiene 7 giorni di storia
+  (`prove/storia.json` riletto dal sito pubblicato).
+- **Perché:** giri più corti a ogni modifica; il giro notturno ripara quello che l'analisi d'impatto avesse saltato.
+- **Da tenere d'occhio:** una sezione nuova di `app.js` va aggiunta a `batterie.json` ("codice"), altrimenti fa girare
+  tutto; un `.feature` o file di passi nuovo va aggiunto in "file" e "prove". Il workflow non parte per modifiche
+  solo a `supabase/` o `docs/`: una modifica allo schema si prova al giro notturno o lanciandolo a mano.
+
+## D17 · BDD con Cucumber/Gherkin per Prestiti e Riconsegna
+- **Decisione:** le batterie 🤝 Prestiti e ↩️ Riconsegna sono scenari Gherkin (parole chiave in inglese, frasi in
+  italiano, un solo `When` per scenario, tag `@Bnn`, `@AC-nn.m`, `@fumo`); le altre restano in `run-tests.js` finché
+  l'utente non chiede di convertirle. Node 22 obbligatorio (Cucumber 13).
+- **Perché:** gli scenari si leggono come i requisiti di Giovanna; è anche una palestra per imparare
+  (`docs/impara-test-automation.md`).
+
+## D18 · Copia Java della batteria Riconsegna
+- **Decisione:** `tester-java/` (Maven, Cucumber-JVM, JUnit 5, PicoContainer, Playwright Java) con lo stesso
+  `riconsegna.feature`, sullo stesso sito e lo stesso database finto; gira sempre tutta in parallelo (job `prove-java`)
+  ed è una sezione a parte della dashboard.
+- **Perché:** scopo didattico (struttura tipica dei progetti aziendali, IntelliJ).
+- **Da tenere d'occhio:** due copie dello stesso `.feature` da tenere uguali; niente triage per Java.
+
+## D19 · Triage dei fallimenti: regole prima, AI solo come consiglio
+- **Decisione:** `tester/triage.js` gira dopo le prove: regole fisse (R1–R13) + una ripetizione delle fallite per
+  riconoscere le instabili + parere facoltativo di un modello gratuito di **GitHub Models** (`openai/gpt-4.1-mini`,
+  con il `GITHUB_TOKEN` del workflow, permesso `models: read`). Non cambia mai l'esito né il codice.
+- **Perché:** le prove devono restare deterministiche; l'AI aiuta a capire "di chi è la colpa" senza decidere.
+  Gratis, nessuna chiave da gestire.
+- **Alternative:** AI dentro le prove (risultati non ripetibili); modelli a pagamento (costi e chiavi).
+- **Da tenere d'occhio:** limiti d'uso del piano gratuito; al modello va solo il testo di prove ed errori (nessun dato
+  personale: le prove usano dati finti); la parte AI non è ancora stata vista funzionare su un giro reale con
+  fallimenti (da provare su un ramo che non pubblica).

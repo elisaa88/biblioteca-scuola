@@ -4,6 +4,15 @@ Autore: Donato (architetto) · 18 dicembre 2026
 Materiale controllato: `sito/app.js` (942 righe), `sito/index.html`, `supabase/schema.sql`,
 più lo stato reale del database (consigli di sicurezza di Supabase, regole dello storage "copertine").
 
+> **Stato al 22/12/2026 (Donato).** Dopo la seconda revisione (19/12) **non** sono cambiati né l'app (`sito/app.js`,
+> ultimo cambio 949ef1e del 19/12) né `supabase/schema.sql`: sono cambiate solo prove, CI e documenti. Quindi:
+> - punti della prima revisione ancora aperti: **10** (codice della scuola) e parte del **17**;
+> - punti **N1–N12** della seconda revisione: tutti **ancora aperti**. Unico passo avanti su N7: salvando le
+>   impostazioni l'app accetta solo codici da 8 a 16 lettere o numeri, ma il codice in uso va cambiato dall'amministratrice
+>   e `entra_con_codice` non limita ancora i tentativi;
+> - nuove osservazioni sulla pipeline: vedi "Terza revisione" in fondo.
+> Il database vero **non** è stato ricontrollato il 22/12.
+
 Gravità: **alta** = blocca il lavoro o dà un risultato sbagliato in un caso normale;
 **media** = succede in casi meno frequenti o crea confusione; **bassa** = rifinitura o difesa in più.
 
@@ -502,3 +511,22 @@ prestito; ogni pulsante ignora il doppio tocco; `?v=` nel workflow fa scaricare 
 3. N6 (una regola SQL) e N7 (codice della scuola) – prima di distribuire il codice.
 4. N8 – insieme a N4.
 5. Il resto quando c'è tempo.
+
+---
+
+# Terza revisione – prove e CI/CD (22/12/2026)
+
+Autore: Donato (architetto) · 22 dicembre 2026
+Materiale controllato: `.github/workflows/sito.yml`, `tester/` (impatto, batterie, triage, dashboard, esegui-bdd),
+`tester-java/`. Solo lettura, nessuna prova fatta girare.
+
+| # | Gravità | Osservazione | Proposta |
+|---|---|---|---|
+| C1 | consigliato | Il workflow non parte per modifiche solo a `supabase/` (anche se `batterie.json` le collega a "tutte"): una modifica a `schema.sql` si prova solo al giro notturno | aggiungere `supabase/**` ai `paths` del workflow, oppure lanciarlo a mano dopo ogni modifica allo schema |
+| C2 | consigliato | Le regole vere del database (RLS, funzioni) non sono provate: le prove usano il database finto | prima di modifiche importanti, controllo con il connettore Supabase (consulente di sicurezza) e confronto con `fake-vendor.js` |
+| C3 | consigliato | La parte AI del triage non è mai stata vista lavorare su un giro con fallimenti; un ramo diverso da `main` oggi non fa partire il workflow (solo `main`, notte, a mano) | provarla su un ramo con un workflow (o un job) che **non** pubblica, rompendo apposta una prova |
+| C4 | facoltativo | `tester/risultati.json` e `tester/risultato.txt` sono nel repository ma sono generati dalle prove (`cucumber.json` è invece in `.gitignore`; `triage.json` non è in nessuno dei due e resta come file nuovo): ogni giro in locale li cambia | decidere: tenerli come "ultima fotografia" oppure aggiungerli a `.gitignore` |
+| C5 | facoltativo | `tester/triage.js` e `tester-java/` non sono nella tabella "file" di `batterie.json`: una modifica lì non fa girare prove JS (la Java gira comunque sempre) | va bene così; da sapere |
+| C6 | facoltativo | `riconsegna.feature` esiste in due copie (JS e Java) | quando si cambia uno scenario di Riconsegna, cambiarlo in tutte e due |
+| C7 | facoltativo | `concurrency: pages` con `cancel-in-progress`: due push ravvicinati cancellano il primo giro | va bene (pubblica sempre l'ultimo); la storia della dashboard salta quel giro |
+| C8 | facoltativo | Funzione `presta` vecchia ancora nel database e nei `grant`; manca la Content-Security-Policy in `<meta>` (D8) | togliere `presta` e aggiungere la CSP al prossimo cambio dello schema/del sito |

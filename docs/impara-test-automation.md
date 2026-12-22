@@ -177,10 +177,11 @@ Apri `.github/workflows/sito.yml`:
 1. installa Node 22, le dipendenze (`npm ci`) e Chromium;
 2. **analisi d'impatto** (`impatto.js`): guarda le righe cambiate e sceglie le batterie, più le prove fumo;
 3. fa girare le prove classiche e quelle BDD;
-4. costruisce la **dashboard** e la pubblica, con lo storico degli ultimi 7 giorni;
-5. il **triage** dice per ogni prova fallita se è un bug, una prova da aggiornare, instabile o ambiente (vedi la lezione 8);
-6. il **semaforo** diventa rosso se una prova fallisce;
-7. ogni notte gira tutto, il giro completo.
+4. il **triage** dice per ogni prova fallita se è un bug, una prova da aggiornare, instabile o ambiente (vedi la lezione 8);
+5. intanto, in parallelo, il job `prove-java` fa girare la versione Java (`mvn test`);
+6. costruisce la **dashboard**, con lo storico degli ultimi 7 giorni, e la pubblica insieme al sito;
+7. il **semaforo** diventa rosso se una prova fallisce (il sito è pubblicato lo stesso);
+8. ogni notte gira tutto, il giro completo.
 
 **Esercizio 6:** su GitHub apri la scheda **Actions**, entra nell'ultima esecuzione e trova la riga "Batterie: …".
 
