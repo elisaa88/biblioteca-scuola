@@ -213,6 +213,7 @@ end $$;
 
 -- ---------- catalogo pubblico (per i bambini, senza account): niente prestiti né tessere ----------
 drop view if exists public.catalogo;
+drop function if exists public.catalogo();
 create or replace function public.catalogo()
 returns table (id bigint, isbn text, titolo text, autori text, editore text, anno text, copertina text, eta text,
                creato_il timestamptz, copie int, disponibili int)
@@ -536,3 +537,21 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.copie_libro(bigint) from anon, authenticated, public;
 grant execute on function public.copie_libro(bigint) to authenticated;
+
+-- dove si trova il libro (es. "Scaffale 3, ripiano 2"): la vedono tutti nel catalogo, la scrive chi cataloga
+alter table public.libri add column if not exists posizione text not null default '' check (length(posizione) <= 80);
+grant insert (posizione), update (posizione) on public.libri to authenticated;
+drop function if exists public.catalogo();
+create function public.catalogo()
+returns table (id bigint, isbn text, titolo text, autori text, editore text, anno text, copertina text, eta text,
+               creato_il timestamptz, copie int, disponibili int, posizione text)
+language sql stable security definer set search_path = public as $$
+  select l.id, l.isbn, l.titolo, l.autori, l.editore, l.anno, l.copertina, l.eta, l.creato_il,
+    (select count(*) from public.copie c where c.libro = l.id and c.stato = 'ok')::int,
+    (select count(*) from public.copie c where c.libro = l.id and c.stato = 'ok'
+       and not exists (select 1 from public.prestiti p where p.copia = c.id and p.restituito_il is null))::int,
+    l.posizione
+  from public.libri l
+$$;
+revoke all on function public.catalogo() from public;
+grant execute on function public.catalogo() to anon, authenticated;

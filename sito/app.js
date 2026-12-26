@@ -396,6 +396,7 @@
         h("h2", { style: "margin:0" }, b.titolo),
         b.autori ? h("p", { style: "margin:0;font-weight:700" }, b.autori) : null,
         h("p", { class: "small muted", style: "margin:0" }, [b.editore, b.anno, b.isbn ? "ISBN " + b.isbn : "Senza codice a barre"].filter(Boolean).join(" · ")),
+        b.posizione ? h("p", { style: "margin:0;font-weight:700" }, "📍 " + b.posizione) : staff() ? h("p", { class: "small muted", style: "margin:0" }, "📍 Posizione non indicata") : null,
         badge)));
       if (!staff()) return;
       var copie = h("div", { class: "list" }, h("p", { class: "small muted" }, "Carico le copie…"));
@@ -439,6 +440,13 @@
       async function aggiorna(msg) { catalogoCache = null; toast(msg); var l = await leggiCatalogo(); var nb = l.filter(function (x) { return x.id === b.id; })[0]; clear(corpo); if (nb) disegnaScheda(nb); else vai("catalogo"); }
       leggiCopie().catch(function (e) { clear(copie); copie.appendChild(h("p", { class: "msg no" }, errMsg(e))); });
       if (!cataloga()) return;
+      var posto = h("input", { class: "i", value: b.posizione || "", maxlength: "80", placeholder: "Es. Scaffale 3, ripiano 2" });
+      corpo.appendChild(h("div", { class: "card stack" },
+        h("label", { class: "f" }, "📍 Dove si trova?", posto),
+        h("button", { class: "btn g w", type: "button", onclick: async function () {
+          var q = await sb.from("libri").update({ posizione: posto.value.trim() }).eq("id", b.id); if (q.error) throw q.error;
+          aggiorna("Posizione salvata.");
+        } }, "Salva la posizione ✓")));
       corpo.appendChild(h("div", { class: "card stack" },
         h("button", { class: "btn w", type: "button", onclick: function () { fotografaCopertina(b, cov); } }, b.copertina ? "📸 Cambia la foto della copertina" : "📸 Aggiungi la foto della copertina"),
         h("button", { class: "btn s w", type: "button", onclick: async function () {
@@ -614,6 +622,7 @@
 
   // --- catalogare ---
   var oggi = 0;
+  var ultimaPosizione = ""; // riproposta al libro dopo: di solito si cataloga uno scaffale alla volta
   function pannelloCataloga() {
     var p = h("div", { class: "stack" });
     var res = h("div", { class: "stack", "aria-live": "polite" });
@@ -631,11 +640,11 @@
       if (!isbn) { res.appendChild(h("p", { class: "msg no" }, code.indexOf(QR_PREFIX) === 0 ? "Questa è una tessera, non un libro." : "Questo non sembra il codice di un libro (ISBN). Cerca il codice che inizia con 978 o 979.")); return; }
       cam.pause(true);
       res.appendChild(h("p", { class: "msg info" }, "Cerco il libro " + isbn + "…"));
-      var gia = await sb.from("libri").select("id,titolo,autori,copertina").eq("isbn", isbn).maybeSingle();
+      var gia = await sb.from("libri").select("id,titolo,autori,copertina,posizione").eq("isbn", isbn).maybeSingle();
       clear(res);
       if (gia.data) {
         var n = await sb.from("copie").select("id", { count: "exact", head: true }).eq("libro", gia.data.id);
-        mostraScheda({ id: gia.data.id, titolo: gia.data.titolo, autori: gia.data.autori, copertina: gia.data.copertina, isbn: isbn }, true, (n.count || 0) + 1);
+        mostraScheda({ id: gia.data.id, titolo: gia.data.titolo, autori: gia.data.autori, copertina: gia.data.copertina, posizione: gia.data.posizione, isbn: isbn }, true, (n.count || 0) + 1);
         return;
       }
       var info = await cercaIsbn(isbn);
@@ -646,6 +655,7 @@
       var titolo = h("input", { class: "i", value: b.titolo || "", maxlength: "300" });
       var autori = h("input", { class: "i", value: b.autori || "", maxlength: "200" });
       var eta = h("select", { class: "i" }, h("option", { value: "" }, "—"), h("option", { value: "infanzia" }, "Infanzia"), h("option", { value: "primaria" }, "Primaria"), h("option", { value: "secondaria" }, "Medie"));
+      var posizione = h("input", { class: "i", value: ultimaPosizione, maxlength: "80", placeholder: "Es. Scaffale 3, ripiano 2" });
       var salva = h("button", { class: "btn g", type: "button" }, esiste ? "Aggiungi la copia n. " + nCopia : "Salva ✓");
       var annulla = h("button", { class: "btn s", type: "button", onclick: function () { clear(res); cam.pause(false); } }, "Annulla");
       var foto = null;
@@ -662,12 +672,14 @@
         h("div", { class: "found" }, cov, h("div", null,
           h("h3", null, b.titolo || "Libro non trovato negli archivi"),
           h("p", { class: "small muted" }, [b.autori, b.editore, b.anno].filter(Boolean).join(" · ") || "ISBN " + b.isbn),
-          h("p", { class: "small " + (esiste ? "ok" : nonTrovato ? "late" : "ok") }, esiste ? "✔ È già in catalogo: diventa la copia n. " + nCopia : nonTrovato ? "Scrivi tu titolo e autore" : "✔ Trovato!"))),
+          h("p", { class: "small " + (esiste ? "ok" : nonTrovato ? "late" : "ok") }, esiste ? "✔ È già in catalogo: diventa la copia n. " + nCopia : nonTrovato ? "Scrivi tu titolo e autore" : "✔ Trovato!"),
+          esiste && b.posizione ? h("p", { class: "small" }, "📍 " + b.posizione) : null)),
         fotoBtn);
       if (!esiste) {
         card.appendChild(h("label", { class: "f" }, "Titolo", titolo));
         card.appendChild(h("label", { class: "f" }, "Autore", autori));
         card.appendChild(h("label", { class: "f" }, "Per quale età? (facoltativo)", eta));
+        card.appendChild(h("label", { class: "f" }, "📍 Dove si trova? (facoltativo)", posizione));
       }
       card.appendChild(h("div", { class: "row" }, annulla, salva));
       res.appendChild(card);
@@ -678,9 +690,9 @@
           var id = b.id;
           if (!esiste) {
             if (!titolo.value.trim()) { toast("Scrivi il titolo."); salva.disabled = false; return; }
-            var ins = await sb.from("libri").insert({ isbn: b.isbn || null, titolo: titolo.value.trim(), autori: autori.value.trim(), editore: b.editore || "", anno: b.anno || "", copertina: "", eta: eta.value || null }).select("id").single();
+            var ins = await sb.from("libri").insert({ isbn: b.isbn || null, titolo: titolo.value.trim(), autori: autori.value.trim(), editore: b.editore || "", anno: b.anno || "", copertina: "", eta: eta.value || null, posizione: posizione.value.trim() }).select("id").single();
             if (ins.error) throw ins.error;
-            id = ins.data.id; b.id = id; esiste = true; b.appenaCreato = true; // se la rete cade dopo, riprovando si aggiunge solo la copia
+            id = ins.data.id; b.id = id; ultimaPosizione = posizione.value.trim(); esiste = true; b.appenaCreato = true; // se la rete cade dopo, riprovando si aggiunge solo la copia
           }
           var fotoNo = false;
           if (foto) { try { await caricaCopertina(id, foto); } catch (e) { fotoNo = true; } }

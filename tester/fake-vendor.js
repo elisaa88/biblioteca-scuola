@@ -167,7 +167,7 @@
       if (!copOk(r.copertina)) return "new row for relation \"libri\" violates check constraint \"libri_copertina_nostra\"";
       r.creato_da = uid();
       if (r.eta != null && ["infanzia", "primaria", "secondaria"].indexOf(r.eta) < 0) return "violates check constraint libri_eta_check";
-      ["autori", "editore", "anno", "copertina"].forEach(function (k) { if (r[k] == null) r[k] = ""; });
+      ["autori", "editore", "anno", "copertina", "posizione"].forEach(function (k) { if (r[k] == null) r[k] = ""; });
     }
   };
   var NOID = { mie_classi: 1 };
@@ -189,7 +189,7 @@
     impostazioni: { ok: function () { return admin(); }, cols: ["nome_scuola", "codice_scuola", "giorni_prestito", "email_amministratori"] },
     profili: { ok: function (r) { return r.id === uid(); }, cols: ["nome"] },
     classi: { ok: function (r) { return catal() || miaClasse(r.id); }, cols: ["anno", "sezione", "attiva"] },
-    libri: { ok: function () { return catal(); }, cols: ["isbn", "titolo", "autori", "editore", "anno", "copertina", "eta"] },
+    libri: { ok: function () { return catal(); }, cols: ["isbn", "titolo", "autori", "editore", "anno", "copertina", "eta", "posizione"] },
     copie: { ok: function () { return catal(); }, cols: ["stato"] }
   };
   Q.prototype.doUpdate = function () {
@@ -216,7 +216,7 @@
       var rows = db.libri.map(function (l) {
         var cp = db.copie.filter(function (c) { return same(c.libro, l.id) && c.stato === "ok"; });
         var disp = cp.filter(function (c) { return !db.prestiti.some(function (p) { return same(p.copia, c.id) && p.restituito_il == null; }); });
-        return { id: l.id, isbn: l.isbn, titolo: l.titolo, autori: l.autori, editore: l.editore, anno: l.anno, copertina: l.copertina, eta: l.eta, creato_il: l.creato_il, copie: cp.length, disponibili: disp.length };
+        return { id: l.id, isbn: l.isbn, titolo: l.titolo, autori: l.autori, editore: l.editore, anno: l.anno, copertina: l.copertina, eta: l.eta, posizione: l.posizione || "", creato_il: l.creato_il, copie: cp.length, disponibili: disp.length };
       });
       return q.finish(rows);
     },
