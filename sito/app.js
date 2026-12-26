@@ -173,6 +173,15 @@
     }
     return null;
   }
+  /* codice a barre di un libro senza ISBN (EAN-13 o UPC-A valido, es. libri di editori piccoli o con il codice del negozio):
+     si può usare lo stesso come "codice del libro" in catalogo, così la volta dopo la scansione lo riconosce */
+  function eanValido(code) {
+    var c = soloCifre(code); if (c.length === 12) c = "0" + c;
+    if (!/^[0-9]{13}$/.test(c)) return null;
+    var s = 0; for (var k = 0; k < 12; k++) s += Number(c[k]) * (k % 2 ? 3 : 1);
+    return (10 - (s % 10)) % 10 === Number(c[12]) ? c : null;
+  }
+  function codiceLibro(code) { return isbnValido(code) || eanValido(code); }
   async function cercaIsbn(isbn) {
     // 1) Google Libri  2) Open Library (scheda)  3) Open Library (ricerca)
     try {
@@ -189,6 +198,18 @@
     try {
       var r3 = await fetchT("https://openlibrary.org/search.json?isbn=" + isbn + "&limit=1&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i,isbn");
       if (r3.ok) { var d3 = (await r3.json()).docs; if (d3 && d3[0] && d3[0].title) return daOL(d3[0]); }
+    } catch (e) {}
+    return null;
+  }
+  /* codice a barre che non è un ISBN: si prova lo stesso a cercarlo come testo libero negli archivi online */
+  async function cercaCodice(codice) {
+    try {
+      var r = await fetchT(gUrl(codice, 1));
+      if (r.ok) { var j = await r.json(), v = j.items && j.items[0] && j.items[0].volumeInfo; if (v && v.title) return daGoogle(v); }
+    } catch (e) {}
+    try {
+      var r2 = await fetchT("https://openlibrary.org/search.json?q=" + codice + "&limit=1&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i,isbn");
+      if (r2.ok) { var d = (await r2.json()).docs; if (d && d[0] && d[0].title) return daOL(d[0]); }
     } catch (e) {}
     return null;
   }
@@ -656,10 +677,29 @@
       h("button", { class: "btn s", type: "button", onclick: function () { var c = prompt("Scrivi il codice ISBN (le cifre sotto il codice a barre):"); if (c) trovato(c); } }, "⌨️ Scrivi il codice")));
     p.appendChild(cont);
 
-    async function trovato(code) {
-      var isbn = isbnValido(code);
+    async function trovato(code, conQuestoCodice) {
+      var isbn = isbnValido(code), ean = !isbn && eanValido(code);
       clear(res);
-      if (!isbn) { res.appendChild(h("p", { class: "msg no" }, code.indexOf(QR_PREFIX) === 0 ? "Questa è una tessera, non un libro." : "Questo non sembra il codice di un libro (ISBN). Cerca il codice che inizia con 978 o 979.")); return; }
+      if (code.indexOf(QR_PREFIX) === 0) { res.appendChild(h("p", { class: "msg no" }, "Questa è una tessera, non un libro.")); return; }
+      if (!isbn && !ean) { res.appendChild(h("p", { class: "msg no" }, "Non sono riuscita a leggere bene il codice: avvicina il libro, metti il codice dritto e con più luce. Oppure usa i pulsanti qui sotto.")); return; }
+      if (ean && !conQuestoCodice) {
+        // un codice a barre vero, ma non un ISBN: può essere il libro (senza ISBN) o il codice del prezzo
+        cam.pause(true);
+        var gia0 = await sb.from("libri").select("id").eq("isbn", ean).maybeSingle();
+        if (gia0.data) return trovato(code, true);   // già catalogato con questo codice: nuova copia
+        res.appendChild(h("p", { class: "msg info" }, "Cerco il libro " + ean + "…"));
+        var trov = await cercaCodice(ean);
+        clear(res);
+        if (trov) { trov.isbn = ean; return mostraScheda(Object.assign({ editore: "", anno: "", copertina: "" }, trov), false, 1, false); }
+        res.appendChild(h("div", { class: "card stack" },
+          h("p", { class: "msg info", style: "margin:0" }, "Ho letto il codice " + ean + ", ma non è un ISBN (quelli dei libri iniziano con 978 o 979). Può essere il codice del prezzo o di un libro che non ha ISBN."),
+          h("p", { class: "small muted", style: "margin:0" }, "Se sul libro c'è un altro codice a barre che inizia con 978 o 979, inquadra quello."),
+          h("button", { class: "btn p w", type: "button", onclick: function () { trovato(code, true); } }, "📕 Cataloga il libro con questo codice"),
+          h("button", { class: "btn s w", type: "button", onclick: function () { schedaManuale(); } }, "✍️ Cercalo per titolo, senza codice"),
+          h("button", { class: "link", type: "button", onclick: function () { clear(res); cam.pause(false); } }, "🔁 Inquadra un altro codice")));
+        return;
+      }
+      if (!isbn) isbn = ean;
       cam.pause(true);
       res.appendChild(h("p", { class: "msg info" }, "Cerco il libro " + isbn + "…"));
       var gia = await sb.from("libri").select("id,titolo,autori,copertina,posizione").eq("isbn", isbn).maybeSingle();
@@ -669,7 +709,7 @@
         mostraScheda({ id: gia.data.id, titolo: gia.data.titolo, autori: gia.data.autori, copertina: gia.data.copertina, posizione: gia.data.posizione, isbn: isbn }, true, (n.count || 0) + 1);
         return;
       }
-      var info = await cercaIsbn(isbn);
+      var info = ean ? null : await cercaIsbn(isbn);   // gli archivi online conoscono solo gli ISBN
       mostraScheda(Object.assign({ isbn: isbn, titolo: "", autori: "", editore: "", anno: "", copertina: "" }, info || {}), false, 1, !info);
     }
     function mostraScheda(b, esiste, nCopia, nonTrovato) {
@@ -805,7 +845,7 @@
         apri.remove();
         posto.appendChild(scanner("Inquadra il QR della tessera", async function (t) {
           var b = await bimboDaCodice(t);
-          if (!b) return toast(isbnValido(t) ? "Prima la tessera del bambino, poi il libro." : "Tessera non trovata, o non è di una tua classe.");
+          if (!b) return toast(codiceLibro(t) ? "Prima la tessera del bambino, poi il libro." : "Tessera non trovata, o non è di una tua classe.");
           vai("scansiona", { modo: "presta", bimbo: b });
         }));
       } }, "🎫 Il bambino ha la tessera? Scansionala");
@@ -818,7 +858,7 @@
     if (!adulto && S.opts.nuovo) p.appendChild(h("p", { class: "msg info" }, "✍️ Scrivi sul tuo elenco: " + codiceBimbo(bimbo, c) + " = nome del bambino. Puoi stampare la tessera da \"Tessere\"."));
     p.appendChild(h("p", { class: "sec" }, "2 · Scansiona il libro"));
     var cam = scanner("Inquadra il codice a barre del libro", async function (t) {
-      var isbn = isbnValido(t);
+      var isbn = codiceLibro(t);
       if (!isbn) return toast("Questo non è il codice di un libro.");
       cam.pause(true); clear(res);
       try {
@@ -894,7 +934,7 @@
       clear(res);
       var b = await bimboDaCodice(t);
       if (b) return vai("scansiona", { modo: "presta", bimbo: b });
-      var isbn = isbnValido(t);
+      var isbn = codiceLibro(t);
       if (!isbn) return toast("Codice non riconosciuto.");
       var l = await sb.from("libri").select("id,titolo,copertina").eq("isbn", isbn).maybeSingle();
       if (!l.data) return res.appendChild(h("p", { class: "msg no" }, "Questo libro non è in catalogo."));

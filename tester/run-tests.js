@@ -441,8 +441,10 @@ prova("B18", "Cataloga: se Google non trova, usa Open Library", ["AC-03.4"], asy
 
 prova("B19", "Cataloga: codice non ISBN e tessera QR → messaggi chiari", ["AC-03.2", "AC-03.3"], async () => {
   const p = await apri({ user: "bib" }); await scansionaCataloga(p);
-  await scan(p, "8001234567890"); await vedo(p, "Questo non sembra il codice di un libro (ISBN)");
-  await scan(p, "9788804668238"); await vedo(p, "Questo non sembra il codice di un libro");
+  await scan(p, "8001234567890"); await vedo(p, "Non sono riuscita a leggere bene il codice");   // cifra di controllo sbagliata
+  await scan(p, "9788804668238"); await vedo(p, "Non sono riuscita a leggere bene il codice");
+  await scan(p, "8001234567897"); await vedo(p, "ma non è un ISBN"); await vedo(p, "📕 Cataloga il libro con questo codice");   // EAN vero, non ISBN
+  await p.getByRole("button", { name: /Inquadra un altro codice/ }).click();
   await scan(p, "BIBLIO:q7f3k9x2m1aa"); await vedo(p, "Questa è una tessera, non un libro.");
 });
 
