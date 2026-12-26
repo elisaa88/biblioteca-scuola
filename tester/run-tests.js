@@ -407,7 +407,7 @@ prova("B16", "Cataloga: ISBN valido trovato su Google Libri, scelta età, salvat
   await vedo(p, "Roald Dahl · Salani · 2016");
   assert(/books\.google\.com/.test(await p.locator(".found .cover img").getAttribute("src")), "Nell'anteprima manca la copertina di Google");
   assert(tutteRichieste.some(u => u.includes("googleapis.com/books/v1/volumes") && u.includes("isbn%3A" + ISBN_TROVATO) && u.includes("key=")), "Richiesta a Google senza ISBN o chiave");
-  await p.locator(".card select").selectOption("primaria");
+  await p.locator('.card label:has-text("Per quale età") select').selectOption("primaria");
   await p.getByRole("button", { name: "Salva ✓" }).click();
   await vedo(p, "✅ Salvato: Il GGG: Il grande gigante gentile (copia n. 1). Inquadra il prossimo!");
   await vedo(p, "Oggi hai catalogato 1 libro.");

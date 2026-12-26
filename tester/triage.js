@@ -306,12 +306,15 @@ async function chiediAlModello(riassunti, o = {}) {
   try {
     const res = await (o.fetch || fetch)(url, {
       method: "POST", signal: ctrl.signal,
-      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", "Accept": "application/json" },
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
       body: JSON.stringify({ model: modello, temperature: 0, max_tokens: 900, response_format: { type: "json_object" },
         messages: [{ role: "system", content: ISTRUZIONI }, { role: "user", content: JSON.stringify({ fallimenti: riassunti }) }] })
     });
     if (!res.ok) throw new Error("risposta " + res.status + " " + String(await res.text().catch(() => "")).slice(0, 160));
-    const j = await res.json();
+    const grezzo = await res.text();
+    let j; try { j = JSON.parse(grezzo); } catch (e) {
+      throw new Error("risposta " + res.status + " non in JSON (" + (res.headers && res.headers.get ? res.headers.get("content-type") : "?") + "): " + grezzo.slice(0, 120).replace(/\s+/g, " "));
+    }
     const testo = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || "";
     const m = /\{[\s\S]*\}/.exec(testo); if (!m) throw new Error("risposta senza JSON");
     const lista = (JSON.parse(m[0]).risultati || []).filter(x => x && CATEGORIE[x.categoria] && x.id);
