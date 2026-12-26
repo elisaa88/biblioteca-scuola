@@ -445,6 +445,8 @@ prova("B19", "Cataloga: codice non ISBN e tessera QR → messaggi chiari", ["AC-
   await scan(p, "9788804668238"); await vedo(p, "Non sono riuscita a leggere bene il codice");
   await scan(p, "8001234567897"); await vedo(p, "ma non è un ISBN"); await vedo(p, "📕 Cataloga il libro con questo codice");   // EAN vero, non ISBN
   await p.getByRole("button", { name: /Inquadra un altro codice/ }).click();
+  await scan(p, "9771234567003"); await vedo(p, "è un ISSN"); await vedo(p, "ISSN 1234-5679");   // rivista/collana da edicola
+  await p.getByRole("button", { name: /Inquadra un altro codice/ }).click();
   await scan(p, "BIBLIO:q7f3k9x2m1aa"); await vedo(p, "Questa è una tessera, non un libro.");
 });
 

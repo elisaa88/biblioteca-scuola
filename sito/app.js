@@ -181,6 +181,11 @@
     var s = 0; for (var k = 0; k < 12; k++) s += Number(c[k]) * (k % 2 ? 3 : 1);
     return (10 - (s % 10)) % 10 === Number(c[12]) ? c : null;
   }
+  /* 977… = ISSN: codice di riviste e collane da edicola, uguale per tutti i numeri/volumi della collana */
+  function issnDa(ean) {
+    var d = ean.slice(3, 10), s = 0; for (var k = 0; k < 7; k++) s += Number(d[k]) * (8 - k);
+    var c = (11 - (s % 11)) % 11; return d.slice(0, 4) + "-" + d.slice(4) + (c === 10 ? "X" : String(c));
+  }
   function codiceLibro(code) { return isbnValido(code) || eanValido(code); }
   async function cercaIsbn(isbn) {
     // 1) Google Libri  2) Open Library (scheda)  3) Open Library (ricerca)
@@ -682,6 +687,16 @@
       clear(res);
       if (code.indexOf(QR_PREFIX) === 0) { res.appendChild(h("p", { class: "msg no" }, "Questa è una tessera, non un libro.")); return; }
       if (!isbn && !ean) { res.appendChild(h("p", { class: "msg no" }, "Non sono riuscita a leggere bene il codice: avvicina il libro, metti il codice dritto e con più luce. Oppure usa i pulsanti qui sotto.")); return; }
+      if (ean && /^977/.test(ean)) {
+        // non lo si collega al libro: due volumi diversi della stessa collana avrebbero lo stesso codice
+        cam.pause(true);
+        res.appendChild(h("div", { class: "card stack" },
+          h("p", { class: "msg info", style: "margin:0" }, "Questo codice (977…) è un ISSN: il codice di una rivista o di una collana venduta in edicola (ISSN " + issnDa(ean) + "). È uguale per tutti i volumi della collana, quindi non dice quale libro è, e gli archivi dei libri non lo conoscono."),
+          h("p", { class: "small muted", style: "margin:0" }, "Cerca sul libro un altro codice che inizia con 978 o 979. Se non c'è, cercalo per titolo."),
+          h("button", { class: "btn p w", type: "button", onclick: function () { schedaManuale(); } }, "✍️ Cercalo per titolo"),
+          h("button", { class: "link", type: "button", onclick: function () { clear(res); cam.pause(false); } }, "🔁 Inquadra un altro codice")));
+        return;
+      }
       if (ean && !conQuestoCodice) {
         // un codice a barre vero, ma non un ISBN: può essere il libro (senza ISBN) o il codice del prezzo
         cam.pause(true);
