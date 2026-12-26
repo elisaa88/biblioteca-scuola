@@ -440,11 +440,11 @@
       async function aggiorna(msg) { catalogoCache = null; toast(msg); var l = await leggiCatalogo(); var nb = l.filter(function (x) { return x.id === b.id; })[0]; clear(corpo); if (nb) disegnaScheda(nb); else vai("catalogo"); }
       leggiCopie().catch(function (e) { clear(copie); copie.appendChild(h("p", { class: "msg no" }, errMsg(e))); });
       if (!cataloga()) return;
-      var posto = h("input", { class: "i", value: b.posizione || "", maxlength: "80", placeholder: "Es. Scaffale 3, ripiano 2" });
+      var posto = campoPosizione(b.posizione || "");
       corpo.appendChild(h("div", { class: "card stack" },
-        h("label", { class: "f" }, "📍 Dove si trova?", posto),
+        h("div", { class: "f" }, "📍 Dove si trova?", posto.el),
         h("button", { class: "btn g w", type: "button", onclick: async function () {
-          var q = await sb.from("libri").update({ posizione: posto.value.trim() }).eq("id", b.id); if (q.error) throw q.error;
+          var q = await sb.from("libri").update({ posizione: posto.valore() }).eq("id", b.id); if (q.error) throw q.error;
           aggiorna("Posizione salvata.");
         } }, "Salva la posizione ✓")));
       corpo.appendChild(h("div", { class: "card stack" },
@@ -475,6 +475,28 @@
       da += passo;
     }
     catalogoCache = tutti; return tutti;
+  }
+  /* menu a tendina delle posizioni già usate (es. "Armadio 3, ripiano 2"), così non si riscrive ogni volta;
+     l'ultima voce "➕ Nuova posizione…" apre la casella per scriverne una nuova */
+  function campoPosizione(valore) {
+    var NUOVA = "__nuova__";
+    var sel = h("select", { class: "i", "aria-label": "Posizione del libro" });
+    var nuova = h("input", { class: "i", maxlength: "80", placeholder: "Es. Armadio 3, ripiano 2", "aria-label": "Nuova posizione", style: "display:none;margin-top:8px" });
+    function riempi(lista, scelta) {
+      var tutte = lista.slice(); if (valore && tutte.indexOf(valore) < 0) tutte.push(valore);
+      tutte.sort(function (a, b) { return a.localeCompare(b, "it", { numeric: true, sensitivity: "base" }); });
+      clear(sel).appendChild(h("option", { value: "" }, "— Non indicata —"));
+      tutte.forEach(function (p) { sel.appendChild(h("option", { value: p }, p)); });
+      sel.appendChild(h("option", { value: NUOVA }, "➕ Nuova posizione…"));
+      sel.value = scelta;
+    }
+    sel.addEventListener("change", function () { var n = sel.value === NUOVA; nuova.style.display = n ? "" : "none"; if (n) nuova.focus(); });
+    riempi([], valore || "");
+    (catalogoCache ? Promise.resolve(catalogoCache) : leggiCatalogo()).then(function (l) {
+      var set = {}; l.forEach(function (x) { var p = (x.posizione || "").trim(); if (p) set[p] = 1; });
+      riempi(Object.keys(set), sel.value);   // mantiene quello che l'utente ha già scelto
+    }).catch(function () {});
+    return { el: h("div", null, sel, nuova), valore: function () { return sel.value === NUOVA ? nuova.value.trim() : sel.value; } };
   }
   function vistaCatalogo() {
     var wrap = h("div", { class: "stack" });
@@ -655,7 +677,7 @@
       var titolo = h("input", { class: "i", value: b.titolo || "", maxlength: "300" });
       var autori = h("input", { class: "i", value: b.autori || "", maxlength: "200" });
       var eta = h("select", { class: "i" }, h("option", { value: "" }, "—"), h("option", { value: "infanzia" }, "Infanzia"), h("option", { value: "primaria" }, "Primaria"), h("option", { value: "secondaria" }, "Medie"));
-      var posizione = h("input", { class: "i", value: ultimaPosizione, maxlength: "80", placeholder: "Es. Scaffale 3, ripiano 2" });
+      var posizione = campoPosizione(ultimaPosizione);
       var salva = h("button", { class: "btn g", type: "button" }, esiste ? "Aggiungi la copia n. " + nCopia : "Salva ✓");
       var annulla = h("button", { class: "btn s", type: "button", onclick: function () { clear(res); cam.pause(false); } }, "Annulla");
       var foto = null;
@@ -679,7 +701,7 @@
         card.appendChild(h("label", { class: "f" }, "Titolo", titolo));
         card.appendChild(h("label", { class: "f" }, "Autore", autori));
         card.appendChild(h("label", { class: "f" }, "Per quale età? (facoltativo)", eta));
-        card.appendChild(h("label", { class: "f" }, "📍 Dove si trova? (facoltativo)", posizione));
+        card.appendChild(h("div", { class: "f" }, "📍 Dove si trova? (facoltativo)", posizione.el));
       }
       card.appendChild(h("div", { class: "row" }, annulla, salva));
       res.appendChild(card);
@@ -690,9 +712,9 @@
           var id = b.id;
           if (!esiste) {
             if (!titolo.value.trim()) { toast("Scrivi il titolo."); salva.disabled = false; return; }
-            var ins = await sb.from("libri").insert({ isbn: b.isbn || null, titolo: titolo.value.trim(), autori: autori.value.trim(), editore: b.editore || "", anno: b.anno || "", copertina: "", eta: eta.value || null, posizione: posizione.value.trim() }).select("id").single();
+            var ins = await sb.from("libri").insert({ isbn: b.isbn || null, titolo: titolo.value.trim(), autori: autori.value.trim(), editore: b.editore || "", anno: b.anno || "", copertina: "", eta: eta.value || null, posizione: posizione.valore() }).select("id").single();
             if (ins.error) throw ins.error;
-            id = ins.data.id; b.id = id; ultimaPosizione = posizione.value.trim(); esiste = true; b.appenaCreato = true; // se la rete cade dopo, riprovando si aggiunge solo la copia
+            id = ins.data.id; b.id = id; ultimaPosizione = posizione.valore(); catalogoCache = null; esiste = true; b.appenaCreato = true; // se la rete cade dopo, riprovando si aggiunge solo la copia
           }
           var fotoNo = false;
           if (foto) { try { await caricaCopertina(id, foto); } catch (e) { fotoNo = true; } }
